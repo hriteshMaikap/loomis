@@ -1,0 +1,103 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@font-face { font-family: "Heros"; src: url("./fonts/texgyreheros-regular.otf") format("opentype"); font-weight: 400 500; font-display: swap; }
+@font-face { font-family: "Heros"; src: url("./fonts/texgyreheros-bold.otf") format("opentype"); font-weight: 600 900; font-display: swap; }
+
+@custom-variant dark (&:is(.dark *));
+
+:root {
+  --radius: 0.5rem;
+  --background: #07080c;
+  --foreground: #e6e8f0;
+  --card: #0b0d14;
+  --card-foreground: #e6e8f0;
+  --popover: #0f121b;
+  --popover-foreground: #e6e8f0;
+  --primary: #f5c451;
+  --primary-foreground: #1a1203;
+  --secondary: #141828;
+  --secondary-foreground: #e6e8f0;
+  --muted: #1a1f30;
+  --muted-foreground: #9aa1b8;
+  --accent: rgba(148, 163, 184, 0.12);
+  --accent-foreground: #ffffff;
+  --destructive: #fb7185;
+  --border: rgba(148, 163, 184, 0.14);
+  --input: rgba(148, 163, 184, 0.2);
+  --ring: #7dd3fc;
+}
+
+@theme inline {
+  /* Heros is an open Helvetica. It comes first because Windows maps "Helvetica" to Arial. */
+  --font-sans: "Heros", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --color-void: #07080c;
+  --color-ink: #e6e8f0;
+  --color-ink-2: #a3aac0;
+  --color-ink-3: #8a90a6;
+  --color-hairline: rgba(148, 163, 184, 0.14);
+  --color-hairline-2: rgba(148, 163, 184, 0.28);
+  --color-gold: #f5c451;
+  --color-gold-core: #fef3c7;
+}
+
+@layer base {
+  * { border-color: var(--border); scrollbar-width: thin; scrollbar-color: rgba(148, 163, 184, 0.25) transparent; }
+  html { scroll-behavior: smooth; color-scheme: dark; background: #07080c; }
+  body { @apply font-sans text-ink antialiased; min-width: 1100px; font-size: 14px; line-height: 1.55; }
+  button:not(:disabled), [role="button"] { cursor: pointer; }
+  :focus-visible { outline: 2px solid #7dd3fc; outline-offset: 2px; }
+  ::selection { background: rgba(245, 196, 81, 0.3); }
+  h1, h2, h3 { text-wrap: balance; }
+  p { text-wrap: pretty; }
+}
+
+@layer components {
+  .head { font-weight: 600; letter-spacing: -0.015em; line-height: 1.25; }
+  .meta { font-size: 12.5px; line-height: 1.5; color: var(--color-ink-2); font-variant-numeric: tabular-nums; }
+  .panel { background: #0b0d14; border: 1px solid var(--color-hairline); border-radius: 8px; }
+  .strand-bar { background: var(--c); }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; height: 36px; padding: 0 14px; border-radius: 6px; white-space: nowrap; font-weight: 600; font-size: 13.5px; transition: background-color 0.15s, border-color 0.15s, color 0.15s; }
+  .btn-gold { color: #171003; background: #f5c451; }
+  .btn-gold:hover { background: #ffd56f; }
+  .btn-ghost { color: var(--color-ink); border: 1px solid var(--color-hairline-2); }
+  .btn-ghost:hover { border-color: rgba(148, 163, 184, 0.5); background: rgba(255, 255, 255, 0.04); }
+  .btn:disabled { opacity: 0.45; pointer-events: none; }
+}
+
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes scan { from { left: 0%; } to { left: 100%; } }
+/* The dash pattern repeats every 330px, so the loop has no visible jump. */
+@keyframes strand-flow { to { stroke-dashoffset: -330; } }
+.strand-flow { stroke-dasharray: 58 7 104 7 147 7; animation: strand-flow 16s linear infinite; }
+.ring-turn { animation: spin 60s linear infinite; }
+.ring-turn-back { animation: spin 80s linear infinite reverse; }
+.scan-beam { animation: scan 1s cubic-bezier(0.4, 0, 0.3, 1) both; }
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .strand-flow, .ring-turn, .ring-turn-back { animation: none; }
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+}

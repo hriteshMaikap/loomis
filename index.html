@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en" class="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="loomis selects the notes, papers and bookmarks that matter to what you are building, and weaves them into cited work." />
+    <meta name="theme-color" content="#07080C" />
+    <title>loomis</title>
+    <style>
+      body { margin: 0; background: #07080c; }
+      #splash { position: fixed; inset: 0; z-index: 100; display: grid; place-content: center; justify-items: center; background: #07080c; transition: opacity 0.4s ease; }
+      #splash.done { opacity: 0; pointer-events: none; }
+      #splash svg { width: 168px; overflow: visible; }
+      #splash path, #splash circle { fill: none; stroke-width: 0.5; }
+      #splash .draw { stroke-dasharray: 1.06 2; stroke-dashoffset: 1.09; animation: splash-draw 0.7s cubic-bezier(0.5, 0, 0.2, 1) var(--d, 0s) forwards; }
+      #splash .halo { stroke: #f5c451; stroke-width: 0.35; stroke-dasharray: 5 1.6; opacity: 0; transform-origin: 18px 16px; animation: splash-in 0.5s 0.85s forwards, splash-turn 7s linear infinite; }
+      #splash .halo.b { stroke-dasharray: 0.5 1.5; animation: splash-in 0.5s 1s forwards, splash-turn 11s linear infinite reverse; }
+      #splash .dot { fill: #fff7df; opacity: 0; animation: splash-in 0.3s 0.6s forwards; }
+      @keyframes splash-draw { to { stroke-dashoffset: 0; } }
+      @keyframes splash-in { to { opacity: 0.75; } }
+      @keyframes splash-turn { to { transform: rotate(360deg); } }
+      @media (prefers-reduced-motion: reduce) { #splash * { animation-duration: 0.01s !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; } }
+    </style>
+  </head>
+  <body>
+    <div id="splash" role="status" aria-label="Loading loomis">
+      <svg viewBox="0 0 36 32" aria-hidden="true">
+        <path class="draw" pathLength="1" d="M2 7C10 7 11 16 18 16" stroke="#7DD3FC" />
+        <path class="draw" pathLength="1" d="M2 16H18" stroke="#C084FC" style="--d: 0.08s" />
+        <path class="draw" pathLength="1" d="M2 25C10 25 11 16 18 16" stroke="#FB7185" style="--d: 0.16s" />
+        <circle class="draw" pathLength="1" cx="18" cy="16" r="6" stroke="#F5C451" style="--d: 0.45s" />
+        <circle class="halo" cx="18" cy="16" r="8.6" /><circle class="halo b" cx="18" cy="16" r="10.6" />
+        <path class="draw" pathLength="1" d="M18 16H34" stroke="#F5C451" style="--d: 0.85s; stroke-width: 0.6" />
+        <circle class="dot" cx="18" cy="16" r="0.7" />
+      </svg>
+    </div>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
