@@ -1,7 +1,7 @@
 export type Modality = "paper" | "note" | "article" | "social" | "media";
 export type EdgeType = "supports" | "contradicts" | "extends";
-export type StateId = "context-engine" | "graph-memory" | "side-project";
-export type OutputMode = "connect" | "architecture" | "challenge" | "plan";
+export type ProjectMode = "learning" | "building";
+export type OutputMode = "explain" | "connect" | "challenge" | "architecture" | "plan";
 
 export interface Strand {
   id: string;
@@ -26,6 +26,8 @@ export interface Strand {
   strength: number;
   ageDays: number;
   concept: string;
+  /** Projects this was saved or pinned under: the reason it was kept. */
+  savedFor?: string[];
 }
 
 export interface Edge {
@@ -56,26 +58,36 @@ export interface Projection {
   steps: { text: string; size: string }[];
 }
 
-export interface TraceStep {
-  agent: string;
-  kind: "SLM" | "LLM" | "GRAPH";
-  ms: number;
-  detail: string;
+/** A main idea the user is pursuing, with what they need from it right now. */
+export interface Project {
+  id: string;
+  label: string;
+  mode: ProjectMode;
+  goal: string;
+  problem: string;
+  constraints: string[];
+  /** Sample strands that were saved while this project was running. */
+  seeds: string[];
 }
 
-export interface CognitiveState {
-  id: StateId;
-  label: string;
-  goal: string;
-  focus: string;
-  constraints: string[];
-  activatedStrandIds: string[];
-  prunedStrandIds: string[];
-  /** Pruned strands the aperture slider can admit, and the setting that admits them. */
-  borderline: { id: string; at: number }[];
-  emergingBraids: Braid[];
-  projections: Record<OutputMode, Projection>;
-  trace: TraceStep[];
+/** A draft and exactly what it was written from. */
+export interface Draft {
+  doc: Projection;
+  used: string[];
+  by: "sample" | "assembled" | "model";
+  model?: string;
+  question?: string;
+  selectMs: number;
+  writeMs: number;
+  at: number;
+}
+
+export interface Thread {
+  id: string;
+  projectId: string;
+  text: string;
+  kind: "question" | "next";
+  strandId?: string;
 }
 
 export interface CaptureSample {

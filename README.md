@@ -1,18 +1,28 @@
 # loomis
 
-Frontend-only prototype. All data is mocked and lives in memory: refreshing resets it.
+Frontend-only prototype. It starts with sample data; what you add is saved in this browser (`Ctrl K`, then "Reset to sample data" to start over).
 
     npm install
     npm run dev      # http://localhost:5173
     npm run build    # typecheck + production build
 
+## Real models (optional)
+
+With [Ollama](https://ollama.com) running, loomis reads captures, compares meaning and writes drafts on your computer.
+Without it, captures use a keyword reader and drafts are samples or assembled from your strands.
+
+    ollama pull nomic-embed-text   # matching by meaning
+    ollama pull qwen2.5:3b         # reading and writing
+
 ## Where things are
 
 | Path | What it holds |
 |---|---|
-| `src/data/mockData.ts` | Strands, concepts, edges, the three states, capture samples, telemetry |
-| `src/data/projections.ts` | The 12 written outputs (3 states x 4 modes) with citations |
-| `src/store/useLoom.ts` | Global state. `useSelection()` is the one place that decides what is lit or pruned |
+| `src/data/mockData.ts` | Sample strands, concepts, edges, projects and capture samples |
+| `src/data/projections.ts` | Hand-written sample drafts with citations |
+| `src/lib/select.ts` | Which strands serve a project, and why |
+| `src/lib/compose.ts`, `ollama.ts`, `extract.ts` | Writing drafts and reading captures |
+| `src/store/useLoom.ts` | Saved state. `useSelection()` is the one place that decides what is in context |
 | `src/strands/` | The line drawing: `Strands` (SVG lines) and `Aperture` (ring) |
 | `src/components/Converge.tsx` | Sources, ring, output: used in the hero and on `/loom` |
 | `src/fonts/` | TeX Gyre Heros, an open Helvetica (GUST licence) |

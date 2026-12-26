@@ -1,6 +1,7 @@
-import type { OutputMode, Projection, StateId } from "./types";
+import type { OutputMode, Projection } from "./types";
 
-export const projections: Record<StateId, Record<OutputMode, Projection>> = {
+/** Hand-written drafts shown for the sample projects before a model has written one. */
+export const projections: Record<string, Partial<Record<OutputMode, Projection>>> = {
   "context-engine": {
     connect: {
       title: "Five sources, one mechanism",
@@ -20,7 +21,7 @@ export const projections: Record<StateId, Record<OutputMode, Projection>> = {
     },
     architecture: {
       title: "State-aware context engine, version 1",
-      thesis: "Select a small set of claims that serve the current goal, then call the large model once.",
+      thesis: "Select a small set of claims that serve the current goal, then let a small model write from them.",
       sections: [
         { heading: "Why less context", sentences: [
           "Models read the edges of a long prompt well and the middle poorly, so the engine optimises for a short prompt instead of full coverage [S-03].",
@@ -144,7 +145,7 @@ export const projections: Record<StateId, Record<OutputMode, Projection>> = {
           "You reused 11 of 212 bookmarks, and all of them were saved during a live project [S-08].",
           "Storage was never the problem. The missing part was a reason at the moment of saving [S-08]." ] },
         { heading: "What it should feel like", sentences: [
-          "Keep pruned items on screen but dim, so the choice stays visible and open to argument [S-11] [S-16].",
+          "Show what was chosen and why, so the choice stays open to argument [S-16].",
           "A budget makes the choice honest, because letting something in pushes something else out [S-09] [S-13]." ] },
       ],
       steps: [{ text: "Describe the product in one sentence without the word 'notes'", size: "15 min" }, { text: "Show the memo and the sentence to three people", size: "1 evening" }, { text: "Cut every feature that is not about selection", size: "1 h" }],
@@ -160,8 +161,8 @@ export const projections: Record<StateId, Record<OutputMode, Projection>> = {
           "The active state is the query [S-06], and a small model prunes candidates claim by claim [S-05].",
           "Each request has a fixed budget set before retrieval [S-13], split between state and evidence [S-09]." ] },
         { heading: "The screen people remember", sentences: [
-          "Pruned strands dim instead of vanishing [S-11].",
-          "Anyone can pull a strand back and watch the draft change [S-16].",
+          "One thing is in focus at a time, and only what is in use is on screen [S-11].",
+          "Anyone can add or remove a strand and watch the draft change [S-16].",
           "Capture asks for nothing. It records the active state as the reason [S-08]." ] },
       ],
       steps: [{ text: "Prototype the selection screen with mock data", size: "2 evenings" }, { text: "Write the state schema", size: "1 h" }, { text: "Choose the one import source for version 1", size: "30 min" }],
@@ -187,7 +188,7 @@ export const projections: Record<StateId, Record<OutputMode, Projection>> = {
       thesis: "Reach a demo that explains itself before writing any backend.",
       sections: [
         { heading: "Week 1: the screen", sentences: [
-          "Build the selection view with mock strands, including dimming and pull-back [S-11] [S-16]." ] },
+          "Build the selection view with mock strands, including add and remove [S-11] [S-16]." ] },
         { heading: "Week 2: the reason", sentences: [
           "Record the active state on every capture, then check whether reuse beats 11 in 212 [S-08].",
           "Use that state as the only query [S-06]." ] },

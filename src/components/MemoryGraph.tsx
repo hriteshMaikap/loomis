@@ -50,7 +50,7 @@ const Pill = ({ on, onClick, children }: { on: boolean; onClick: () => void; chi
 
 export function MemoryGraph() {
   const { all, edges, byId, activeIds, state } = useSelection();
-  const setOverride = useLoom((s) => s.setOverride);
+  const { addToContext, removeFromContext } = useLoom();
   const [params, setParams] = useSearchParams();
   const nav = useNavigate();
   const [ref, { w, h }] = useSize<HTMLDivElement>();
@@ -171,7 +171,7 @@ export function MemoryGraph() {
                 <p className="mt-3 text-ink-2">{strand.summary}</p>
                 <h3 className="head mt-6 text-[14px]">Memory strength</h3>
                 <div className="mt-2.5 flex items-center gap-4"><span className="text-[28px] leading-none font-semibold">{strand.strength}</span><span className="h-[3px] flex-1 rounded-full bg-white/10"><span className="strand-bar block h-full rounded-full" style={{ ...glow(strand.modality), width: `${strand.strength}%` }} /></span></div>
-                <p className="mt-2 text-[12.5px] text-ink-2">{activeIds.has(strand.id) ? `Lit by ${state.label}` : `Pruned in ${state.label}`}{strand.ageDays ? `, last used ${strand.ageDays} days ago` : ", added today"}</p>
+                <p className="mt-2 text-[12.5px] text-ink-2">{activeIds.has(strand.id) ? `In context for ${state.label}` : `Not in use for ${state.label}`}{strand.ageDays ? `, last used ${strand.ageDays} days ago` : ", added today"}</p>
               </>
             ) : (
               <>
@@ -193,8 +193,8 @@ export function MemoryGraph() {
             </ul>
             {strand ? (
               <div className="mt-auto flex gap-2 pt-7">
-                <button type="button" className="btn btn-ghost flex-1" onClick={() => setOverride(strand.id, activeIds.has(strand.id) ? "prune" : "pin")}>{activeIds.has(strand.id) ? "Prune" : "Pin to state"}</button>
-                <button type="button" className="btn btn-gold flex-1" onClick={() => { setOverride(strand.id, "pin"); nav("/weave"); }}>Weave it</button>
+                <button type="button" className="btn btn-ghost flex-1" onClick={() => (activeIds.has(strand.id) ? removeFromContext : addToContext)(strand.id)}>{activeIds.has(strand.id) ? "Leave out" : "Add to context"}</button>
+                <button type="button" className="btn btn-gold flex-1" onClick={() => { addToContext(strand.id); nav("/weave"); }}>Weave it</button>
               </div>
             ) : null}
           </motion.aside>

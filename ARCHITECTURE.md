@@ -1,6 +1,6 @@
 # loomis: technical guide
 
-A frontend-only, desktop-first prototype of a state-aware context platform: save sources, declare what you are working on, and get a cited output built from only the relevant ones. There is no backend, auth, model call or persistence. Refreshing the page resets everything.
+A frontend-only, desktop-first prototype: save sources, set the focus of a project, and get a cited draft built from only the relevant ones. There is no backend or auth. Data is saved in `localStorage`; models, when used, run locally through Ollama.
 
 ## Run it
 
@@ -15,7 +15,9 @@ A frontend-only, desktop-first prototype of a state-aware context platform: save
 |---|---|
 | Framework, build | React 19, Vite 8, TypeScript 7 |
 | Routing | react-router 8 |
-| State | zustand 5 |
+| State | zustand 5, persisted to `localStorage` |
+| Models | Ollama on `localhost:11434` (optional) |
+| PDF text | `pdfjs-dist`, loaded only when a PDF is dropped |
 | Styling | Tailwind CSS 4 (tokens in `src/index.css`, no config file) |
 | Components | shadcn on `radix-ui`, `cmdk` (palette), `sonner` (toasts), `lucide-react` (icons) |
 | Animation | `motion`, plus CSS keyframes for the strands and rings |
@@ -30,48 +32,42 @@ A frontend-only, desktop-first prototype of a state-aware context platform: save
       main.tsx, App.tsx     entry, routes, global providers
       pages/                Landing, Loom, Capture, Weave, Memory
       components/           Shell, CommandPalette, Converge, MemoryGraph,
-                            MemoryTiers, Telemetry, strand (shared bits), ui/ (shadcn)
+                            MemoryTiers, Telemetry (Activity tab), FocusCard, strand (shared bits), ui/ (shadcn)
       strands/              geometry.ts, Strands.tsx, Aperture.tsx
-      store/useLoom.ts      all shared state and selection logic
+      store/useLoom.ts      saved state, selection hooks, braids, threads
       data/                 types.ts, mockData.ts, projections.ts
-      lib/                  extract.ts (mock extractor), hooks.ts (useSize), utils.ts (cn)
+      lib/                  select.ts, compose.ts, extract.ts, ollama.ts, readFile.ts, hooks.ts, utils.ts
     index.html              loading splash (inline SVG and CSS)
 
 ## Routing and shell
 
-`/` is standalone. `/loom`, `/capture`, `/weave` and `/memory` render inside `Shell`: an 84px sidebar plus a top bar with the state switcher, goal, lit/pruned counts, open-question count and search. Unknown paths redirect to `/`. `CommandPalette` (Ctrl/Cmd+K) is mounted globally and can switch state, navigate, choose an output mode or jump to a strand.
+`/` is standalone. `/loom`, `/capture`, `/weave` and `/memory` render inside `Shell`: an 84px sidebar plus a top bar with the state switcher, goal, lit/pruned counts, open-question count and search. Unknown paths redirect to `/`. `CommandPalette` (Ctrl/Cmd+K) is mounted globally and can switch project, navigate, choose what to write, jump to a strand or reset to sample data.
 
-Deep links: `/memory?strand=S-05` opens that strand's inspector, and `/loom#questions` scrolls to the open questions.
+Deep links: `/memory?strand=S-05` opens that strand's inspector, and `/loom#threads` highlights the open threads.
 
 ## Domain model (`data/types.ts`)
 
-- **Strand**: one saved source. It has a modality (paper, note, article, social, media), a one-sentence `claim`, entities, open questions, a memory `strength`, and three token sizes: `rawTokens` (original), `tokenCount` (what naive retrieval would fetch), `wovenTokens` (after pruning).
-- **Edge**: `supports`, `contradicts` or `extends` between two strands.
-- **CognitiveState**: a goal and constraints, the activated and pruned strand ids, `borderline` strands with the aperture value that admits each, braids, one projection per output mode, and an agent trace.
-- **Braid**: a named cluster of strands with an insight and a suggested output mode.
-- **Projection**: the written output. Sections are arrays of sentences carrying `[S-xx]` citations, so support can be checked sentence by sentence.
+- **Strand**: one saved source, with a one-sentence `claim`, entities, open questions, `strength`, token sizes and `savedFor` (the projects it was saved under).
+- **Edge**: `supports`, `contradicts` or `extends`.
+- **Project**: a main idea and its focus: mode (learning or building), goal, current problem, limits.
+- **Braid**: linked strands in context. Sample projects have written ones; others are found from edges.
+- **Draft**: a `Projection` (sentences carrying `[S-xx]` citations), the strand ids it was written from, and who wrote it (`sample`, `assembled` or `model`).
+- **Thread**: an open question or next step.
 
-The data is 16 strands, 3 states (`context-engine`, `graph-memory`, `side-project`), 4 output modes (`connect`, `architecture`, `challenge`, `plan`), so 12 projections, plus 4 capture samples and telemetry figures.
+## Selection (`lib/select.ts`)
 
-## State and selection (`store/useLoom.ts`)
+    match = similarity of the strand to the focus (embeddings, or word overlap without them), on an absolute scale
+    score = 0.40 saved-for-project + 0.35 match + 0.15 Personalized PageRank + 0.10 strength
 
-Stored: `stateId`, `mode`, `aperture` (0 to 100, default 35), per-state `overrides` (pin or prune), `braidId`, captured strands and edges for the session, strength changes, resolved questions, palette open.
+A strand is considered only if it was saved for the project or `match` clears a floor, so a goal nothing speaks to gets an empty context. The Focused to Exploratory slider lowers the floor and allows more strands (4 to 12). Strands added or removed by hand override the result. **`useSelection()` is the single source of truth.**
 
-**`useSelection()` is the single source of truth for what is lit.** Every page reads it.
+Feedback in the Studio changes `strength`: keep +6, reject -12, correct -4 (and the correction is saved as a new note).
 
-    lit = override for this state, if any
-          else (activated by the state) OR (borderline and aperture >= its threshold)
+## Writing and reading (`lib/compose.ts`, `lib/extract.ts`)
 
-    woven     = sum of wovenTokens over lit strands
-    candidate = sum of tokenCount over all strands
-    reduction = 1 - woven / candidate
-
-Other behaviour:
-- `setState` resets the aperture and braid. Overrides are kept separately per state.
-- `openBraid` pins the braid's strands and selects its output mode.
-- `addStrand` assigns the next `S-xx` id and pins it to the current state.
-- `reactivate` restores strength to 100 and pins.
-- `useOpenQuestions()` lists unresolved questions from lit strands only.
+- The writer is asked for JSON following `schema()`, so each sentence names one of the strands it was given, or `none` (shown as the model's own guess). That is the model's claim of support; nothing verifies it.
+- Without a model, the Studio shows the sample draft trimmed to the strands in context, or `assemble()` lays out their claims and links.
+- Capture reads typed text, text files and the first 8 pages of a PDF. Images and audio are not read; the user describes them.
 
 ## Drawing system (`strands/`)
 
@@ -95,58 +91,25 @@ Shared classes in `index.css`: `.head`, `.meta`, `.panel`, `.strand-bar`, `.btn`
 
 ## Pages
 
-### Landing `/` (`pages/Landing.tsx`)
-- **Hero**: headline and buttons on the left; `Converge` and a projection card on the right.
-- **How it works**: five horizontal tabs (arrow keys work) over one preview panel (`StagePreview`).
-- **Technical thesis**: 2x2 grid with small figures.
-- **Demo**: Learning/Building toggle; three sources on each side of one ring (`Both`).
-- **Footer**: call to action.
-
-### Loom `/loom` (`pages/Loom.tsx`)
-- State header, then one `BraidRow` per braid: lines on the left, insight and "Open in Synthesis Studio" on the right.
-- Right rail: just captured, unresolved questions (resolve, or pin and open Weave), dormant strands (strength below 40, with Reactivate).
-- Floating quick capture, which calls `extract()` then `addStrand()`.
-
-### Capture `/capture` (`pages/Capture.tsx`)
-- Left: Note, URL/X, PDF, Image and Audio input, drag and drop, four samples.
-- Right: inspector with summary, concepts, proposed edges (`EdgeFan`), open questions, "Add to graph".
-- The one-second scan is a timer. Samples use prepared results; other input goes through `lib/extract.ts`, which links by word overlap. File contents are never read, only the file name.
-
-### Weave `/weave` (`pages/Weave.tsx`)
-- Top bar (`Intent`): state, output mode, aperture, reset.
-- Left: token meter, lit strands (Prune), pruned strands (Pin).
-- Right: `AgentStrip` trace and the cited `Projection`.
-- Line start points are **measured from the DOM** (`data-strand`, `data-lit`), so lines follow rows as they move or scroll.
-- A change of state, output or braid re-weaves automatically. Pin, prune or slider changes show a **Reweave** bar, and the document renders from a snapshot until you press it.
-- Sentences whose sources are all pruned are dimmed, then removed on reweave. Lit strands the text does not cite appear under "Also woven in".
-- Hovering a citation highlights its strand and line.
-
-### Memory `/memory` (`pages/Memory.tsx`, three tabs)
-- **Graph** (`MemoryGraph`): strands branch from concept nodes on a spine; modality and strength filters; inspector drawer; the view pans so the drawer does not cover the selection.
-- **Memory tiers** (`MemoryTiers`): working, episodic and semantic columns, with a "Follow" tour of one strand.
-- **Telemetry** (`Telemetry`): routing share, compression trend, latency table. All figures are mock except "This selection", which is live.
+- **Landing** `/`: hero, five-step tabs, technical thesis, Learning/Building demo.
+- **Loom** `/loom`: focus card, braids, open threads, quick capture.
+- **Capture** `/capture`: input and assimilation inspector; click a link type to change it.
+- **Weave** `/weave` (Synthesis Studio): choose what to make or ask a question, ingredients, cited draft with keep, correct, reject and go deeper, export to Markdown.
+- **Memory** `/memory`: graph, memory tiers, activity.
 
 ## Where to change things
 
 | To change | Edit |
 |---|---|
-| Sources, states, braids, telemetry | `data/mockData.ts` |
-| Generated documents | `data/projections.ts` |
-| What counts as lit | `useSelection()` in `store/useLoom.ts` |
+| Sample strands, projects, braids | `data/mockData.ts` |
+| Sample drafts | `data/projections.ts` |
+| What gets selected | `lib/select.ts` |
+| Model prompts and reply shape | `lib/compose.ts`, `lib/extract.ts` |
 | Colours, fonts, buttons | `index.css` (modality hues: `MODALITY` in `mockData.ts`; some hex values are also inline) |
 | A new page | add it to `pages/`, `App.tsx` (route and title) and `ROUTES` in `CommandPalette.tsx` |
 
-## Connecting a real backend
-
-These are the seams:
-- `extract()` in `lib/extract.ts` becomes the ingestion call.
-- `cognitiveStates[*].activatedStrandIds` and `borderline` become the retrieval and pruning response.
-- `projections` becomes the model output. Keep the sentence-level citation format so support checking still works.
-- `AgentStrip` currently plays on timers and would follow real progress events.
-
 ## Status and limits
 
-- The production build passes. The main bundle is about 700 kB and is not code-split.
-- Interactions were checked with throwaway browser scripts that are **not part of this repo**. There are no automated tests in the project.
-- Looked at mainly at 1440x900 and 1280x720. At 1280x720 the Loom page scrolls to show the third braid.
-- Nothing is committed to git.
+- The production build passes. The main bundle is about 700 kB.
+- Checked with throwaway browser scripts at 1440x900; there are no automated tests in the project.
+- Similarity cut-offs were set by hand for `nomic-embed-text`. Whether this selection beats plain vector search has not been measured.

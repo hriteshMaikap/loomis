@@ -38,7 +38,7 @@ export function MemoryTiers() {
     <div className="flex h-full flex-col px-8 pt-20 pb-6">
       <div className="flex justify-end"><button type="button" onClick={play} disabled={!hero || tour >= 0} className="btn btn-ghost"><Play className="size-3.5" />{hero ? `Follow “${hero.short}”` : "Nothing to follow"}</button></div>
       <div className="mt-6 grid min-h-0 flex-1 grid-cols-3 gap-6">
-        {Column({ i: 0, title: "Working state", blurb: "What you are doing right now. Small on purpose.", children: (
+        {Column({ i: 0, title: "Focus", blurb: "What you are doing right now. Small on purpose.", children: (
           <>
             <p className="text-[16px] leading-snug font-semibold text-gold-core">{state.goal}</p>
             <ul className="mt-2 text-[13px] text-ink-2">{state.constraints.map((c) => <li key={c}>{c}</li>)}</ul>

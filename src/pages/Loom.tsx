@@ -1,15 +1,16 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
-import { ArrowRight, Check, CornerDownLeft, RotateCcw } from "lucide-react";
+import { ArrowRight, Check, CornerDownLeft, Plus } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
-import { useLocation, useNavigate } from "react-router";
+import { Link, useLocation, useNavigate } from "react-router";
 import { toast } from "sonner";
 import { Converge } from "@/components/Converge";
+import { FocusCard } from "@/components/FocusCard";
 import { ModalityIcon, StrandTile } from "@/components/strand";
 import { MODALITY } from "@/data/mockData";
 import type { Braid, Strand } from "@/data/types";
 import { extract } from "@/lib/extract";
 import { cn } from "@/lib/utils";
-import { useLoom, useOpenQuestions, useSelection } from "@/store/useLoom";
+import { useBraids, useLoom, useSelection, useThreads } from "@/store/useLoom";
 
 function describe(b: Braid, get: (id: string) => Strand) {
   const n = new Map<string, number>();
@@ -17,22 +18,11 @@ function describe(b: Braid, get: (id: string) => Strand) {
   return [...n].map(([m, k]) => `${k} ${m}${k > 1 ? "s" : ""}`).join(" + ");
 }
 
-function Braids() {
-  const { state, byId } = useSelection();
-  const openBraid = useLoom((s) => s.openBraid);
-  const nav = useNavigate();
-  const get = useCallback((id: string) => byId.get(id)!, [byId]);
-  return (
-    <div className="px-8">
-      {state.emergingBraids.map((b) => <BraidRow key={b.id} braid={b} get={get} onOpen={() => { openBraid(b.id); nav("/weave"); }} onPick={(id) => nav(`/memory?strand=${id}`)} />)}
-    </div>
-  );
-}
-
 function BraidRow({ braid, get, onOpen, onPick }: { braid: Braid; get: (id: string) => Strand; onOpen: () => void; onPick: (id: string) => void }) {
   const sources = useMemo(() => braid.strandIds.map(get), [braid, get]);
   return (
-    <section className="grid grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] items-center border-t border-hairline py-5">
+    <motion.section initial={{ opacity: 0.25, y: 24 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.4 }} transition={{ duration: 0.45 }}
+      className="grid grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] items-center border-t border-hairline py-6">
       <Converge sources={sources} row={sources.length > 3 ? 32 : 40} labels={138} ring={56} ringAt={0.72} onPick={onPick} />
       <div className="border-l border-gold/70 py-1 pl-6">
         <h3 className="head text-[18px] text-ink">{braid.title}</h3>
@@ -40,116 +30,109 @@ function BraidRow({ braid, get, onOpen, onPick }: { braid: Braid; get: (id: stri
         <p className="mt-2 text-[14px] text-ink-2">{braid.insight}</p>
         <button type="button" onClick={onOpen} className="btn btn-ghost mt-4 !h-8 !px-3 !text-[13px]">Open in Synthesis Studio <ArrowRight className="size-3.5" /></button>
       </div>
-    </section>
+    </motion.section>
   );
 }
 
 function QuickCapture() {
-  const { stateId, addStrand } = useLoom();
-  const { state } = useSelection();
+  const { addStrand, local, useModel } = useLoom();
+  const { state, all } = useSelection();
   const [text, setText] = useState("");
-  const submit = (e: FormEvent) => {
+  const [busy, setBusy] = useState(false);
+  const submit = async (e: FormEvent) => {
     e.preventDefault();
-    if (!text.trim()) return;
-    const { strand, edges } = extract(text, stateId);
+    if (!text.trim() || busy) return;
+    setBusy(true);
+    const { strand, edges } = await extract(text, all, useModel ? local : { ...local, writer: null });
     const id = addStrand(strand, edges.map(({ to, type }) => ({ to, type })));
-    toast(`${id} joined ${state.label}`, { description: `Linked to ${edges.map((x) => x.to).join(", ")}` });
-    setText("");
+    toast(`${id} joined ${state.label}`, { description: edges.length ? `Linked to ${edges.map((x) => x.to).join(", ")}` : "No close links yet." });
+    setText(""); setBusy(false);
   };
   return (
     <form onSubmit={submit} className="absolute bottom-5 left-1/2 z-20 flex w-[min(620px,60%)] -translate-x-1/2 items-center gap-2 rounded-lg border border-hairline-2 bg-[#0b0d14] py-1.5 pr-1.5 pl-4 focus-within:border-gold/60">
-      <input aria-label="Quick capture" value={text} onChange={(e) => setText(e.target.value)} placeholder="Drop a thought or a link into this timeline"
+      <input aria-label="Quick capture" value={text} onChange={(e) => setText(e.target.value)} placeholder={`Drop a thought or a link into ${state.label}`}
         className="h-9 min-w-0 flex-1 bg-transparent text-[14px] text-ink outline-none placeholder:text-ink-3" />
-      <button type="submit" disabled={!text.trim()} className="btn btn-gold !h-9">Capture <CornerDownLeft className="size-3.5" /></button>
+      <button type="submit" disabled={!text.trim() || busy} className="btn btn-gold !h-9">{busy ? "Reading" : <>Capture <CornerDownLeft className="size-3.5" /></>}</button>
     </form>
   );
 }
 
 function Rail() {
-  const { all, activeIds } = useSelection();
-  const { session, reactivate, resolve, setOverride } = useLoom();
-  const questions = useOpenQuestions();
+  const { byId, activeIds } = useSelection();
+  const { captured, closeThread, addThread, addToContext } = useLoom();
+  const threads = useThreads();
   const nav = useNavigate();
   const { hash } = useLocation();
-  const dormant = all.filter((s) => s.strength < 40).sort((a, b) => a.strength - b.strength);
-  const recent = [...session].reverse().slice(0, 3);
+  const [text, setText] = useState("");
+  const [showAll, setShowAll] = useState(false);
+  const recent = [...captured].reverse().slice(0, 3);
+  const submit = (e: FormEvent) => { e.preventDefault(); if (!text.trim()) return; addThread(text.trim(), text.includes("?") ? "question" : "next"); setText(""); };
   return (
     <aside className="min-h-0 overflow-y-auto border-l border-hairline bg-[#0b0d14] px-5 py-6">
+      <section id="threads" className={cn("-mx-2 rounded-lg px-2 transition-colors", hash === "#threads" && "bg-white/[.04]")}>
+        <h2 className="head text-[14px]">Open threads</h2>
+        <p className="mt-1 text-[12.5px] text-ink-3">Questions your sources leave open, and things you want to do.</p>
+        <form onSubmit={submit} className="mt-3 flex gap-1.5">
+          <input aria-label="Add a thread" value={text} onChange={(e) => setText(e.target.value)} placeholder="Add a question or next step" className="h-8 min-w-0 flex-1 rounded-md border border-hairline-2 bg-black/30 px-2.5 text-[13px] text-ink outline-none placeholder:text-ink-3 focus:border-gold/60" />
+          <button type="submit" aria-label="Add thread" disabled={!text.trim()} className="btn btn-ghost !h-8 !px-2"><Plus className="size-3.5" /></button>
+        </form>
+        <ul className="mt-2">
+          <AnimatePresence initial={false}>
+            {threads.slice(0, showAll ? undefined : 6).map((t) => {
+              const s = t.strandId ? byId.get(t.strandId) : undefined;
+              return (
+                <motion.li key={t.key} layout exit={{ opacity: 0, x: 30 }} className="group relative border-b border-hairline py-3 last:border-0">
+                  <p className="pr-8 text-[13.5px] leading-snug text-ink">{t.text}</p>
+                  <p className="mt-1.5 flex items-center gap-1.5 text-[12px] text-ink-3">
+                    <span>{t.kind === "question" ? "Question" : "Next step"}</span>
+                    {s ? <button type="button" onClick={() => { addToContext(s.id); nav("/weave"); }} className="flex min-w-0 items-center gap-1.5 transition-colors hover:text-ink"><ModalityIcon strand={s} className="size-3" /><span className="truncate">{s.short}</span><ArrowRight className="size-3 shrink-0 opacity-0 transition-opacity group-hover:opacity-100" /></button> : null}
+                  </p>
+                  <button type="button" aria-label={`Close thread: ${t.text}`} title="Done" onClick={() => closeThread(t.key)} className="absolute top-2.5 right-0 rounded-md p-1.5 text-ink-3 transition-colors hover:bg-white/10 hover:text-ink"><Check className="size-3.5" /></button>
+                </motion.li>
+              );
+            })}
+          </AnimatePresence>
+        </ul>
+        {threads.length > 6 ? <button type="button" onClick={() => setShowAll(!showAll)} className="text-[12px] text-ink-3 hover:text-ink">{showAll ? "Show fewer" : `${threads.length - 6} more`}</button> : null}
+        {!threads.length ? <p className="mt-2 text-[13px] text-ink-2">Nothing is open. New threads appear as you capture and write.</p> : null}
+      </section>
       {recent.length ? (
-        <section className="mb-8">
+        <section className="mt-8">
           <h2 className="head text-[14px]">Just captured</h2>
-          <div className="mt-3 space-y-2">
-            <AnimatePresence initial={false}>
-              {recent.map((s) => <motion.div key={s.id} layout initial={{ opacity: 0, x: -30 }} animate={{ opacity: 1, x: 0 }}><StrandTile strand={s} lit={activeIds.has(s.id)} /></motion.div>)}
-            </AnimatePresence>
-          </div>
+          <div className="mt-3 space-y-2">{recent.map((s) => <StrandTile key={s.id} strand={s} lit={activeIds.has(s.id)} />)}</div>
         </section>
       ) : null}
-      <section id="questions" className={cn("-mx-2 rounded-lg px-2 transition-colors", hash === "#questions" && "bg-white/[.04]")}>
-        <h2 className="head text-[14px]">Unresolved questions</h2>
-        <ul className="mt-2">
-          <AnimatePresence initial={false}>
-            {questions.slice(0, 5).map(({ q, strand }) => (
-              <motion.li key={q} layout exit={{ opacity: 0, x: 30 }} className="group relative border-b border-hairline py-3 last:border-0">
-                <p className="pr-8 text-[13.5px] leading-snug text-ink">{q}</p>
-                <button type="button" onClick={() => { setOverride(strand.id, "pin"); nav("/weave"); }} className="mt-1.5 flex items-center gap-1.5 text-[12px] text-ink-3 transition-colors hover:text-ink">
-                  <ModalityIcon strand={strand} className="size-3" />{strand.short}<ArrowRight className="size-3 opacity-0 transition-opacity group-hover:opacity-100" />
-                </button>
-                <button type="button" aria-label={`Mark resolved: ${q}`} title="Mark resolved" onClick={() => resolve(q)} className="absolute top-2.5 right-0 rounded-md p-1.5 text-ink-3 transition-colors hover:bg-white/10 hover:text-ink"><Check className="size-3.5" /></button>
-              </motion.li>
-            ))}
-          </AnimatePresence>
-        </ul>
-        {questions.length > 5 ? <p className="text-[12px] text-ink-3">{questions.length - 5} more in this state</p> : null}
-        {!questions.length ? <p className="mt-2 text-[13px] text-ink-2">Every question in this state is answered. New ones appear as you capture.</p> : null}
-      </section>
-      <section className="mt-8">
-        <h2 className="head text-[14px]">Dormant strands</h2>
-        <ul className="mt-2">
-          <AnimatePresence initial={false}>
-            {dormant.map((s) => (
-              <motion.li key={s.id} layout exit={{ opacity: 0, scale: 0.96 }} className="border-b border-hairline py-3 last:border-0">
-                <div className="flex items-center gap-2 text-[13.5px] text-ink"><ModalityIcon strand={s} /><span className="truncate">{s.short}</span>
-                  <button type="button" onClick={() => { reactivate(s.id); toast(`${s.short} is lit again`, { description: "Strength restored and pinned to this state." }); }} className="ml-auto flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[12px] font-medium text-gold transition-colors hover:bg-gold/15"><RotateCcw className="size-3" />Reactivate</button>
-                </div>
-                <div className="mt-2 flex items-center gap-3">
-                  <span className="h-[3px] flex-1 overflow-hidden rounded-full bg-white/10"><span className="block h-full rounded-full bg-slate-400" style={{ width: `${s.strength}%` }} /></span>
-                  <span className="meta">{s.strength}%, {s.ageDays}d</span>
-                </div>
-              </motion.li>
-            ))}
-          </AnimatePresence>
-        </ul>
-        {!dormant.length ? <p className="mt-2 text-[13px] text-ink-2">Nothing is fading right now.</p> : null}
-      </section>
     </aside>
   );
 }
 
 export default function Loom() {
-  const { state, activated, woven } = useSelection();
+  const { state, activated, byId, woven } = useSelection();
+  const braids = useBraids();
+  const openBraid = useLoom((s) => s.openBraid);
+  const nav = useNavigate();
   const { hash } = useLocation();
+  const get = useCallback((id: string) => byId.get(id)!, [byId]);
   useEffect(() => { if (hash) document.getElementById(hash.slice(1))?.scrollIntoView({ block: "nearest" }); }, [hash]);
   return (
     <div className="grid h-full grid-cols-[minmax(0,1fr)_310px]">
       <div className="relative min-h-0">
         <div className="h-full overflow-x-hidden overflow-y-auto pb-28">
-          <AnimatePresence mode="wait" initial={false}>
-            <motion.div key={state.id} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.16 }}>
-              <div className="px-8 pt-[clamp(18px,3vh,32px)]">
-                <h1 className="head text-[32px] !tracking-[-0.03em]">{state.label}</h1>
-                <div className="mt-2.5 flex items-end justify-between gap-10">
-                  <div>
-                    <p className="text-[16px] text-ink">{state.focus}</p>
-                    <p className="mt-1.5 text-[13px] text-ink-2">{state.constraints.join("  ·  ")}</p>
-                  </div>
-                  <p className="meta shrink-0 text-right"><span className="text-[26px] leading-none font-semibold text-gold">{activated.length}</span><br />active strands, {woven.toLocaleString()} tok</p>
-                </div>
+          <div key={state.id} className="px-8 pt-6">
+            <div className="flex items-end justify-between gap-6">
+              <h1 className="head text-[30px] !tracking-[-0.03em]">{state.label}</h1>
+              <p className="meta">{activated.length} strands in context, {woven.toLocaleString()} tokens</p>
+            </div>
+            <div className="mt-4"><FocusCard project={state} /></div>
+            <h2 className="head mt-8 mb-3 text-[15px]">What is coming together</h2>
+            {braids.map((b) => <BraidRow key={b.id} braid={b} get={get} onOpen={() => { openBraid(b); nav("/weave"); }} onPick={(id) => nav(`/memory?strand=${id}`)} />)}
+            {!braids.length ? (
+              <div className="border-t border-hairline py-8 text-ink-2">
+                <p className="text-[16px] text-ink">{activated.length ? "Nothing is linked yet." : "Your memory has little on this so far."}</p>
+                <p className="mt-1">Capture a few things about “{state.goal}” and links will form here. <Link to="/capture" className="text-gold hover:underline">Capture something</Link></p>
               </div>
-              <h2 className="sr-only">Emerging braids</h2>
-              <div className="mt-7"><Braids /></div>
-            </motion.div>
-          </AnimatePresence>
+            ) : null}
+          </div>
         </div>
         <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-void to-transparent" />
         <QuickCapture />

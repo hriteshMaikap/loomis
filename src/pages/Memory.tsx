@@ -5,7 +5,7 @@ import { MemoryTiers } from "@/components/MemoryTiers";
 import { Telemetry } from "@/components/Telemetry";
 import { cn } from "@/lib/utils";
 
-const VIEWS = ["Graph", "Memory tiers", "Telemetry"] as const;
+const VIEWS = ["Graph", "Memory tiers", "Activity"] as const;
 
 export default function Memory() {
   const [view, setView] = useState<(typeof VIEWS)[number]>("Graph");

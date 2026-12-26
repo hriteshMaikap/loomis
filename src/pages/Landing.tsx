@@ -4,7 +4,8 @@ import { motion } from "motion/react";
 import { Link } from "react-router";
 import { Converge } from "@/components/Converge";
 import { CiteContext, Cited, Mark, ModalityIcon, glow } from "@/components/strand";
-import { MODALITIES, MODALITY, cognitiveStates, edges, strands } from "@/data/mockData";
+import { MODALITIES, MODALITY, edges, sampleProjects, strands } from "@/data/mockData";
+import { projections } from "@/data/projections";
 import type { Strand } from "@/data/types";
 import { cn } from "@/lib/utils";
 import { Aperture } from "@/strands/Aperture";
@@ -12,9 +13,9 @@ import { Strands } from "@/strands/Strands";
 import { flow, type Strand2D } from "@/strands/geometry";
 
 const byId = (id: string) => strands.find((s) => s.id === id)!;
-const CE = cognitiveStates["context-engine"];
+const CE = sampleProjects[0];
 const HERO = ["S-03", "S-06", "S-09", "S-12", "S-15", "S-05"].map(byId);
-const DOC = CE.projections.architecture;
+const DOC = projections[CE.id].architecture!;
 
 function Citing({ children }: { children: ReactNode }) {
   const [hovered, setHovered] = useState<string | null>(null);
@@ -26,8 +27,8 @@ function Citing({ children }: { children: ReactNode }) {
 const STAGES = [
   { label: "Capture", blurb: "Save a paper, a thread or a voice memo exactly as you found it. No folders, no tags." },
   { label: "Assimilate", blurb: "A small model pulls out concepts, open questions, and typed links to what you already know." },
-  { label: "State", blurb: "Your goal, constraints and open questions become the lens everything is judged through." },
-  { label: "Select", blurb: "The aperture admits what serves the goal. The rest dims, but stays in reach." },
+  { label: "Focus", blurb: "Your goal, current problem and limits decide what matters right now." },
+  { label: "Select", blurb: "Only the strands that serve your focus are picked, and you can see why." },
   { label: "Project", blurb: "What was selected is woven into one structured, cited piece of work." },
 ];
 
@@ -84,17 +85,14 @@ function StagePreview({ i }: { i: number }) {
     );
   if (i === 3)
     return (
-        <div className="grid grid-cols-4 gap-x-8 gap-y-3">
-          {strands.map((s, k) => {
-            const lit = CE.activatedStrandIds.includes(s.id);
-            return (
-              <motion.div key={s.id} initial={{ opacity: 1 }} whileInView={{ opacity: lit ? 1 : 0.38 }} viewport={{ once: true, amount: 1 }} transition={{ delay: 0.3 + k * 0.03 }} className="flex items-center gap-3 text-[13px]">
-                <span className={cn("h-[2px] w-4 shrink-0 rounded-full", lit ? "strand-bar" : "bg-slate-500")} style={glow(s.modality)} />
-                <span className="truncate text-ink">{s.short}</span>
-                <span className="meta ml-auto">{lit ? `${s.wovenTokens} tok` : "pruned"}</span>
-              </motion.div>
-            );
-          })}
+        <div className="grid grid-cols-2 gap-x-12 gap-y-4">
+          {CE.seeds.map(byId).map((s, k) => (
+            <motion.div key={s.id} initial={{ opacity: 0, x: -16 }} whileInView={{ opacity: 1, x: 0 }} viewport={{ once: true }} transition={{ delay: 0.1 + k * 0.06 }} className="flex items-center gap-3 text-[13.5px]">
+              <span className="strand-bar h-[2px] w-6 shrink-0 rounded-full" style={glow(s.modality)} />
+              <span className="truncate text-ink">{s.short}</span>
+              <span className="meta ml-auto">{s.wovenTokens} tok</span>
+            </motion.div>
+          ))}
         </div>
     );
   return (
@@ -162,25 +160,24 @@ function Thesis() {
   const links = [[0, 1], [0, 2], [1, 3], [2, 3], [3, 4], [3, 5], [4, 6], [5, 6]];
   const items: { title: string; body: string; figure: ReactNode }[] = [
     {
-      title: "Minimal context selection", body: "Sixteen sources hold 128,000 tokens. The woven context is the gold sliver, drawn to scale.",
+      title: "Select, do not stuff", body: "Build the smallest context that serves your focus. In this sample, sixteen sources become the gold sliver.",
       figure: (
         <>
           <div className="flex h-7 items-stretch gap-[2px]"><span className="w-[0.97%] bg-gold" /><span className="flex-1 rounded-r bg-slate-500/20" /></div>
-          <div className="mt-2 flex justify-between"><span className="meta !text-ink">1,240 tokens woven</span><span className="meta">128k raw</span></div>
+          <div className="mt-2 flex justify-between"><span className="meta !text-ink">about 1,200 tokens used</span><span className="meta">128k raw, sample figures</span></div>
         </>
       ),
     },
     {
-      title: "Specialised SLM routing", body: "Small models read, walk and prune. The frontier model is called once, to write.",
+      title: "Small models, one job each", body: "One reads what you save, one compares meaning, one writes. All can run on your own computer.",
       figure: (
         <>
-          <div className="flex h-7 gap-[2px]"><span className="w-[84%] rounded-l bg-sky-300/60" /><span className="flex-1 rounded-r bg-gold" /></div>
-          <div className="mt-2 flex justify-between"><span className="meta">84% small models</span><span className="meta">16% frontier</span></div>
+          <div className="grid grid-cols-3 gap-[2px] text-center text-[12.5px] text-ink">{["Extract", "Select", "Write"].map((t) => <span key={t} className="rounded bg-sky-300/15 py-1.5">{t}</span>)}</div>
         </>
       ),
     },
     {
-      title: "Living knowledge graph", body: "Strands support, contradict or extend each other. Unused ones fade, cited ones recover.",
+      title: "Memory that learns", body: "Strands support, contradict or extend each other. What you keep gains strength, and what you correct is replaced by your words.",
       figure: (
         <svg viewBox="0 0 390 116" className="w-full max-w-[420px]" aria-hidden>
           {links.map(([a, b], k) => {
@@ -206,7 +203,7 @@ function Thesis() {
     },
   ];
   return (
-    <Section id="architecture" title="Technical thesis" intro="Most tools send the model everything that looks similar. loomis sends only what your current goal needs.">
+    <Section id="architecture" title="Technical thesis" intro="The bet: picking by focus and links gives a small model better context than plain similarity search. This prototype is how we test it.">
       <div className="mt-10 grid grid-cols-2 gap-x-12">
         {items.map((x) => (
           <div key={x.title} className="border-t border-hairline-2 py-8">
@@ -290,12 +287,12 @@ export default function Landing() {
         {/* The hero is the only side-by-side section on the page. */}
         <section className="mx-auto grid min-h-[min(780px,calc(100dvh-73px))] max-w-[1280px] grid-cols-[minmax(0,5fr)_minmax(0,7fr)] items-center gap-12 px-8 py-12">
           <div>
-            <p className="text-[14px] text-ink-3">State-aware context platform</p>
+            <p className="text-[14px] text-ink-3">For active learners and builders</p>
             <h1 className="mt-5 text-[clamp(52px,5.1vw,74px)] leading-[1.0] font-bold tracking-[-0.045em]">
               {["From", "information", "consumption", "to knowledge", "creation."].map((l) => <span key={l} className="block whitespace-nowrap">{l} </span>)}
             </h1>
             <p className="mt-7 max-w-[44ch] text-[17px] leading-[1.6] text-ink-2">
-              loomis reads what you are working on and selects only the notes, bookmarks and research that matter to it, then weaves them into one cited answer.
+              loomis keeps what you collect, connects it in the background, and weaves the few pieces that matter now into something you can learn from or build.
             </p>
             <div className="mt-8 flex gap-3">
               <Link to="/loom" className="btn btn-gold !h-12 !px-6">Launch workspace <ArrowRight className="size-4" /></Link>
@@ -320,7 +317,7 @@ export default function Landing() {
         <div className="flex flex-wrap items-center justify-between gap-6 border-t border-hairline-2 pt-10">
           <p className="head text-[36px] !tracking-[-0.03em]">See what your notes are converging on.</p>
           <Link to="/loom" className="btn btn-gold !h-12 !px-6">Launch workspace <ArrowRight className="size-4" /></Link>
-          <p className="w-full text-[13px] text-ink-3">loomis is a prototype. Everything here runs on sample data.</p>
+          <p className="w-full text-[13px] text-ink-3">loomis is a prototype. It starts with sample data; what you add stays in this browser.</p>
         </div>
       </footer>
     </div>

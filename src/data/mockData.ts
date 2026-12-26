@@ -1,5 +1,4 @@
-import type { CaptureSample, CognitiveState, Concept, Edge, Modality, OutputMode, StateId, Strand } from "./types";
-import { projections } from "./projections";
+import type { Braid, CaptureSample, Concept, Edge, Modality, OutputMode, Project, ProjectMode, Strand } from "./types";
 
 export const MODALITY: Record<Modality, { label: string; plural: string; color: string }> = {
   paper: { label: "Paper", plural: "Papers", color: "#7DD3FC" },
@@ -11,10 +10,15 @@ export const MODALITY: Record<Modality, { label: string; plural: string; color: 
 export const MODALITIES = Object.keys(MODALITY) as Modality[];
 
 export const OUTPUT_MODES: Record<OutputMode, { label: string; blurb: string }> = {
-  connect: { label: "Connect Ideas", blurb: "Find what these strands say together" },
-  architecture: { label: "Draft Architecture", blurb: "Turn them into a system design" },
-  challenge: { label: "Challenge Assumptions", blurb: "Look for the weakest claim" },
-  plan: { label: "Action Plan", blurb: "Decide what to do this week" },
+  explain: { label: "Explain", blurb: "The idea in plain terms, from what you saved" },
+  connect: { label: "Connect", blurb: "What these strands say together, and the evidence" },
+  challenge: { label: "Challenge", blurb: "Conflicts and weak spots" },
+  architecture: { label: "Design", blurb: "An approach and its trade-offs" },
+  plan: { label: "Plan", blurb: "Steps and a first experiment" },
+};
+export const MODE_OUTPUTS: Record<ProjectMode, OutputMode[]> = {
+  learning: ["explain", "connect", "challenge"],
+  building: ["architecture", "plan", "challenge"],
 };
 
 export const strands: Strand[] = [
@@ -199,74 +203,48 @@ export const edges: Edge[] = [
   { from: "S-07", to: "S-15", type: "extends" },
 ];
 
-const except = (ids: string[]) => strands.map((s) => s.id).filter((id) => !ids.includes(id));
-const CE = ["S-05", "S-03", "S-06", "S-04", "S-12", "S-02", "S-09"];
-const GM = ["S-01", "S-12", "S-02", "S-10", "S-14", "S-07"];
-const SP = ["S-06", "S-08", "S-05", "S-16", "S-15", "S-09", "S-11", "S-13"];
-
-export const cognitiveStates: Record<StateId, CognitiveState> = {
-  "context-engine": {
-    id: "context-engine", label: "Context Engine V1",
+export const sampleProjects: Project[] = [
+  {
+    id: "context-engine", label: "Context Engine V1", mode: "building",
     goal: "Ship state-aware retrieval prototype",
-    focus: "Prove that a written-down goal selects better context than a search query does.",
+    problem: "Prove that a written-down goal selects better context than a search query does.",
     constraints: ["Under 1,500 tokens of evidence", "Pruner under 100 ms", "Runs on one laptop GPU"],
-    activatedStrandIds: CE, prunedStrandIds: except(CE),
-    borderline: [{ id: "S-13", at: 50 }, { id: "S-01", at: 68 }, { id: "S-16", at: 86 }],
-    emergingBraids: [
-      { id: "ce-1", title: "Dynamic context pruning", insight: "Two papers explain why long contexts fail. Your notes and one thread arrive at the same fix: let a small model drop whole claims.", strandIds: ["S-03", "S-04", "S-12", "S-05", "S-06"], mode: "architecture" },
-      { id: "ce-2", title: "The goal as the query", insight: "Your state note and HippoRAG describe the same mechanism. Seed the graph walk with the goal and the prompt becomes optional.", strandIds: ["S-06", "S-01", "S-16"], mode: "connect" },
-      { id: "ce-3", title: "Context as a budget", insight: "Three sources set a ceiling before retrieval. None of them says who decides when the ceiling is too low.", strandIds: ["S-09", "S-13", "S-03"], mode: "challenge" },
-    ],
-    projections: projections["context-engine"],
-    trace: [
-      { agent: "State Reader", kind: "SLM", ms: 42, detail: "Read goal, 3 constraints and the open questions." },
-      { agent: "Graph Traverser", kind: "GRAPH", ms: 67, detail: "Walked 2 hops from Context pruning and Cognitive state." },
-      { agent: "Context Pruner", kind: "SLM", ms: 88, detail: "Judged all 16 strands against the goal, claim by claim." },
-      { agent: "Architect Agent", kind: "LLM", ms: 1840, detail: "Wrote the projection from the woven context only." },
-    ],
+    seeds: ["S-05", "S-03", "S-06", "S-04", "S-12", "S-02", "S-09"],
   },
-  "graph-memory": {
-    id: "graph-memory", label: "Graph RAG & Memory",
-    goal: "Benchmark entity extraction & decay algorithms",
-    focus: "Find out whether graph retrieval holds up on short, messy personal notes.",
-    constraints: ["Personal notes, not Wikipedia", "Two decay curves at most", "Results by Friday"],
-    activatedStrandIds: GM, prunedStrandIds: except(GM),
-    borderline: [{ id: "S-15", at: 50 }, { id: "S-06", at: 68 }, { id: "S-08", at: 86 }],
-    emergingBraids: [
-      { id: "gm-1", title: "Graphs break on aliases", insight: "An article and a Reddit thread report the same failure from different ends: split entities and orphan notes. HippoRAG depends on neither happening.", strandIds: ["S-10", "S-14", "S-01"], mode: "challenge" },
-      { id: "gm-2", title: "Decay with consolidation", insight: "A thread wants memories to fade. Your whiteboard wants them promoted. Both need the same signal: was this used?", strandIds: ["S-12", "S-15"], mode: "architecture" },
-      { id: "gm-3", title: "Typed edges as summaries", insight: "Graph RAG writes a summary per community. Your three edge types may give the same overview for far less work.", strandIds: ["S-02", "S-07", "S-01"], mode: "connect" },
-    ],
-    projections: projections["graph-memory"],
-    trace: [
-      { agent: "State Reader", kind: "SLM", ms: 39, detail: "Read goal, 3 constraints and the open questions." },
-      { agent: "Graph Traverser", kind: "GRAPH", ms: 91, detail: "Walked 2 hops from Knowledge graph and Memory decay." },
-      { agent: "Context Pruner", kind: "SLM", ms: 84, detail: "Judged all 16 strands against the goal, claim by claim." },
-      { agent: "Architect Agent", kind: "LLM", ms: 1610, detail: "Wrote the projection from the woven context only." },
-    ],
+  {
+    id: "graph-memory", label: "Graph RAG & Memory", mode: "learning",
+    goal: "Understand graph retrieval and memory decay",
+    problem: "Find out whether graph retrieval holds up on short, messy personal notes.",
+    constraints: ["Personal notes, not Wikipedia", "Two decay curves at most"],
+    seeds: ["S-01", "S-12", "S-02", "S-10", "S-14", "S-07"],
   },
-  "side-project": {
-    id: "side-project", label: "Side Project Spec",
+  {
+    id: "side-project", label: "Side Project Spec", mode: "building",
     goal: "Translate saved research into product architecture",
-    focus: "Decide what the first version of loomis does, and what it refuses to do.",
+    problem: "Decide what the first version of loomis does, and what it refuses to do.",
     constraints: ["One person, evenings only", "Demo before backend", "One screen people remember"],
-    activatedStrandIds: SP, prunedStrandIds: except(SP),
-    borderline: [{ id: "S-12", at: 50 }, { id: "S-07", at: 68 }, { id: "S-14", at: 86 }],
-    emergingBraids: [
-      { id: "sp-1", title: "Show what was left out", insight: "A voice memo from a walk and an article on calm interfaces agree: dim the pruned strands and let people pull them back.", strandIds: ["S-16", "S-11"], mode: "architecture" },
-      { id: "sp-2", title: "Capture needs a reason", insight: "Your bookmark audit found that saving only pays off during an active project. Attaching the state at capture makes that automatic.", strandIds: ["S-08", "S-06", "S-15"], mode: "connect" },
-      { id: "sp-3", title: "Small enough to finish", insight: "Budgets, claim-level pruning and three memory tiers all argue for one narrow loop over a broad note-taking app.", strandIds: ["S-05", "S-09", "S-13", "S-15"], mode: "plan" },
-    ],
-    projections: projections["side-project"],
-    trace: [
-      { agent: "State Reader", kind: "SLM", ms: 44, detail: "Read goal, 3 constraints and the open questions." },
-      { agent: "Graph Traverser", kind: "GRAPH", ms: 58, detail: "Walked 2 hops from Synthesis and Cognitive state." },
-      { agent: "Context Pruner", kind: "SLM", ms: 93, detail: "Judged all 16 strands against the goal, claim by claim." },
-      { agent: "Architect Agent", kind: "LLM", ms: 1975, detail: "Wrote the projection from the woven context only." },
-    ],
+    seeds: ["S-06", "S-08", "S-05", "S-16", "S-15", "S-09", "S-11", "S-13"],
   },
+];
+
+/** Hand-written braids for the sample projects. Other braids are found from the graph. */
+export const sampleBraids: Record<string, Braid[]> = {
+  "context-engine": [
+    { id: "ce-1", title: "Dynamic context pruning", insight: "Two papers explain why long contexts fail. Your notes and one thread arrive at the same fix: let a small model drop whole claims.", strandIds: ["S-03", "S-04", "S-12", "S-05", "S-06"], mode: "architecture" },
+    { id: "ce-2", title: "The goal as the query", insight: "Your state note and HippoRAG describe the same mechanism. Seed the graph walk with the goal and the prompt becomes optional.", strandIds: ["S-06", "S-01", "S-16"], mode: "connect" },
+    { id: "ce-3", title: "Context as a budget", insight: "Three sources set a ceiling before retrieval. None of them says who decides when the ceiling is too low.", strandIds: ["S-09", "S-13", "S-03"], mode: "challenge" },
+  ],
+  "graph-memory": [
+    { id: "gm-1", title: "Graphs break on aliases", insight: "An article and a Reddit thread report the same failure from different ends: split entities and orphan notes. HippoRAG depends on neither happening.", strandIds: ["S-10", "S-14", "S-01"], mode: "challenge" },
+    { id: "gm-2", title: "Decay with consolidation", insight: "A thread wants memories to fade. Your whiteboard wants them promoted. Both need the same signal: was this used?", strandIds: ["S-12", "S-15"], mode: "architecture" },
+    { id: "gm-3", title: "Typed edges as summaries", insight: "Graph RAG writes a summary per community. Your three edge types may give the same overview for far less work.", strandIds: ["S-02", "S-07", "S-01"], mode: "connect" },
+  ],
+  "side-project": [
+    { id: "sp-1", title: "Let people argue with the choice", insight: "A voice memo from a walk and an article on calm interfaces agree: the selection should be visible, and easy to correct.", strandIds: ["S-16", "S-11"], mode: "architecture" },
+    { id: "sp-2", title: "Capture needs a reason", insight: "Your bookmark audit found that saving only pays off during an active project. Attaching the state at capture makes that automatic.", strandIds: ["S-08", "S-06", "S-15"], mode: "connect" },
+    { id: "sp-3", title: "Small enough to finish", insight: "Budgets, claim-level pruning and three memory tiers all argue for one narrow loop over a broad note-taking app.", strandIds: ["S-05", "S-09", "S-13", "S-15"], mode: "plan" },
+  ],
 };
-export const STATE_IDS = Object.keys(cognitiveStates) as StateId[];
 
 export const samples: CaptureSample[] = [
   {
@@ -340,19 +318,3 @@ export const samples: CaptureSample[] = [
     ],
   },
 ];
-
-export const telemetry = {
-  routing: { slm: 84, llm: 16, calls: 1284 },
-  /** Average share of retrieved tokens removed before the frontier call, by week. */
-  compression: [
-    { week: "Sep 1", pct: 71 }, { week: "Sep 8", pct: 74 }, { week: "Sep 15", pct: 78 }, { week: "Sep 22", pct: 77 },
-    { week: "Sep 29", pct: 83 }, { week: "Oct 6", pct: 86 }, { week: "Oct 13", pct: 89 }, { week: "Oct 20", pct: 91 },
-  ],
-  stages: [
-    { stage: "Extract entities", model: "Qwen-SLM-Extractor", kind: "SLM", p50: 184, p95: 310, calls: 412 },
-    { stage: "Read state", model: "Qwen-SLM-State", kind: "SLM", p50: 42, p95: 71, calls: 231 },
-    { stage: "Traverse graph", model: "Personalized PageRank", kind: "GRAPH", p50: 67, p95: 140, calls: 231 },
-    { stage: "Prune context", model: "Qwen-SLM-Pruner", kind: "SLM", p50: 88, p95: 152, calls: 436 },
-    { stage: "Write projection", model: "Frontier LLM", kind: "LLM", p50: 1840, p95: 3120, calls: 205 },
-  ],
-};
