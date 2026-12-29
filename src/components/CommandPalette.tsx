@@ -8,7 +8,7 @@ import { useLoom, useSelection } from "@/store/useLoom";
 import { ModalityIcon } from "./strand";
 
 export const ROUTES = [
-  { to: "/loom", label: "Loom", hint: "What is converging", icon: Spline },
+  { to: "/loom", label: "Looms", hint: "Everything you are working on", icon: Spline },
   { to: "/capture", label: "Capture", hint: "Add something new", icon: PenLine },
   { to: "/weave", label: "Weave", hint: "Synthesis Studio", icon: ApertureIcon },
   { to: "/memory", label: "Memory", hint: "Graph, tiers, activity", icon: Network },
@@ -42,7 +42,7 @@ export function CommandPalette() {
             <CommandGroup heading="Switch project">
               {projects.map((p) => (
                 <CommandItem key={p.id} value={`project ${p.label} ${p.goal}`}
-                  onSelect={run(() => { setProject(p.id); if (location.pathname === "/") nav("/loom"); })}>
+                  onSelect={run(() => { setProject(p.id); if (location.pathname === "/" || location.pathname.startsWith("/loom")) nav(`/loom/${p.id}`); })}>
                   <ApertureIcon className={state.id === p.id ? "!text-gold" : ""} />
                   <span>{p.label}</span>
                   <span className="truncate text-ink-3">{p.goal}</span>

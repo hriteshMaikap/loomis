@@ -93,7 +93,7 @@ A general answer presented as if it came from my notes would be a failure.
 
 | Feature | Builds towards | Needs | Status | Tasks done |
 |---|---|---|---|---|
-| F1 See all my looms | Overview | none | in_progress | 4 / 6 |
+| F1 See all my looms | Overview | none | in_progress | 5 / 6 |
 | F2 Create and manage looms | Overview | F1 | backlog | 0 / 4 |
 | F3 Work inside a loom | Continuity | F1 | backlog | 0 / 5 |
 | F4 Loom direction | Direction | F1, F3 | backlog | 0 / 4 |
@@ -107,9 +107,9 @@ A general answer presented as if it came from my notes would be a failure.
 **Goal:** `/loom` shows every loom as a card, loaded from a real backend instead of the browser.
 
 **Acceptance criteria**
-- [ ] Each card shows the loom's name, goal, strand count and last activity.
-- [ ] Looms are ordered by latest activity.
-- [ ] Clicking a card opens that loom.
+- [x] Each card shows the loom's name, goal, strand count and last activity.
+- [x] Looms are ordered by latest activity.
+- [x] Clicking a card opens that loom.
 - [ ] Loading, empty and "backend not running" each have their own clear state.
 - [ ] Data survives restarting both the app and the backend.
 
@@ -119,8 +119,8 @@ A general answer presented as if it came from my notes would be a failure.
 | F1-T2 | Set up the backend project and database | It starts with one command and creates its tables. See [backend-setup.md](../backend-setup.md) | M | about 15m | done | |
 | F1-T3 | Load the sample looms and strands | A fresh database shows the three sample looms | S | about 5m | done | |
 | F1-T4 | API to list looms with count and last activity | Tested, including with no looms | S | about 10m | done | |
-| F1-T5 | Build the home page and loom card | Matches the criteria at 1440 and 1280 wide | M | | in_progress | |
-| F1-T6 | Loading, empty and offline states | Each one checked in the browser | S | | backlog | |
+| F1-T5 | Build the home page and loom card | Matches the criteria at 1440 and 1280 wide | M | about 20m | done | |
+| F1-T6 | Loading, empty and offline states | Each one checked in the browser | S | | in_progress | |
 
 **To settle in this feature**
 - When a strand's text is edited, do we keep the earlier version? Suggested: yes, because older answers may cite it. Accepted with the data model (D6), to be designed later. Nothing in F1 edits strands, so this only has to be settled before editing is built.
@@ -191,6 +191,10 @@ A general answer presented as if it came from my notes would be a failure.
 - *Result:* the API depends on a `LoomCatalog` shape, and only `app.py` chooses the PostgreSQL version of it. There is no paging, because one person's looms fit in one reply.
 - *Would change it:* hundreds of looms.
 
+**D14 · 2026-12-29 · How the home page and its cards work** (F1-T5)
+- *Why (Claude, accepted with F1-T5):* the home page is about every loom, so the top bar no longer shows one project there. Each card draws one thread per strand (up to 40), so a fuller loom looks fuller. Activity reads as "today" or "3 days ago", then as a date after a month.
+- *Until F3:* a loom's own page still shows the demo's browser data, matched by name. A loom with no demo version says its workspace isn't ready yet.
+
 **Blockers**
 - **F1-B1** · resolved 2026-12-26 · Hritesh creates the `loomis` database user and its two databases, so the password stays private. Steps are in [backend-setup.md](../backend-setup.md).
 
@@ -204,6 +208,8 @@ A general answer presented as if it came from my notes would be a failure.
 - 2026-12-26 · F1-T4 · Claude · Two sample looms tie on last activity, which left their order to chance. The home query now puts the newer loom first on a tie.
 - 2026-12-29 · F1-T4 · Claude · Built `GET /api/looms`. All 8 tests pass, 3 of them new: no looms, the sample looms, and the activity rule in D5. If PostgreSQL stops while loomis is running, this address returns a plain 500 error; F1-T6 will turn that into a clear offline state.
 - 2026-12-29 · F1-T4 · Hritesh · Confirmed.
+- 2026-12-29 · F1-T5 · Claude · Checked in the browser at 1440 and 1280 wide with the sample looms: count, goal, activity and order match the database. Opening a card, refreshing, going back, an unknown address, the loom switcher, the open threads link and search all work. Also checked, on `loomis_test`: no goal, very long names, 0, 1 and 60 strands, and an old loom. The count on a card can differ from "in context" on the loom's page (6 and 7 for Graph RAG & Memory), because the demo picks its own strands. Loading, empty and offline are plain text for now (F1-T6).
+- 2026-12-29 · F1-T5 · Hritesh · Confirmed.
 
 ---
 

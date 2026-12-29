@@ -41,9 +41,9 @@ A frontend-only, desktop-first prototype: save sources, set the focus of a proje
 
 ## Routing and shell
 
-`/` is standalone. `/loom`, `/capture`, `/weave` and `/memory` render inside `Shell`: an 84px sidebar plus a top bar with the state switcher, goal, lit/pruned counts, open-question count and search. Unknown paths redirect to `/`. `CommandPalette` (Ctrl/Cmd+K) is mounted globally and can switch project, navigate, choose what to write, jump to a strand or reset to sample data.
+`/` is standalone. `/loom`, `/loom/:id`, `/capture`, `/weave` and `/memory` render inside `Shell`: an 84px sidebar plus a top bar with the state switcher, goal, lit/pruned counts, open-question count and search. Unknown paths redirect to `/`. `CommandPalette` (Ctrl/Cmd+K) is mounted globally and can switch project, navigate, choose what to write, jump to a strand or reset to sample data.
 
-Deep links: `/memory?strand=S-05` opens that strand's inspector, and `/loom#threads` highlights the open threads.
+Deep links: `/memory?strand=S-05` opens that strand's inspector, and `/loom/:id#threads` highlights the open threads.
 
 ## Domain model (`data/types.ts`)
 
@@ -92,7 +92,8 @@ Shared classes in `index.css`: `.head`, `.meta`, `.panel`, `.strand-bar`, `.btn`
 ## Pages
 
 - **Landing** `/`: hero, five-step tabs, technical thesis, Learning/Building demo.
-- **Loom** `/loom`: focus card, braids, open threads, quick capture.
+- **Your looms** `/loom`: a card for every loom, from the backend's `GET /api/looms`. The top bar shows no project here.
+- **One loom** `/loom/:id`: focus card, braids, open threads, quick capture.
 - **Capture** `/capture`: input and assimilation inspector; click a link type to change it.
 - **Weave** `/weave` (Synthesis Studio): choose what to make or ask a question, ingredients, cited draft with keep, correct, reject and go deeper, export to Markdown.
 - **Memory** `/memory`: graph, memory tiers, activity.

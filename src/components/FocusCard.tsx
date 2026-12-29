@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { Pencil, Plus } from "lucide-react";
+import { useNavigate } from "react-router";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import type { Project, ProjectMode } from "@/data/types";
 import { cn } from "@/lib/utils";
@@ -10,11 +11,13 @@ const field = "w-full rounded-md border border-hairline-2 bg-black/30 px-3 py-2 
 
 function Editor({ start, isNew, onClose }: { start: Project; isNew: boolean; onClose: () => void }) {
   const save = useLoom((s) => s.saveProject);
+  const nav = useNavigate();
   const [p, setP] = useState(start);
   const [limits, setLimits] = useState(start.constraints.join("\n"));
   const submit = (e: FormEvent) => {
     e.preventDefault();
     save({ ...p, label: p.label.trim(), goal: p.goal.trim(), problem: p.problem.trim(), constraints: limits.split("\n").map((x) => x.trim()).filter(Boolean) });
+    if (isNew) nav(`/loom/${p.id}`);
     onClose();
   };
   const input = (key: "label" | "goal" | "problem", title: string, placeholder: string, required = true) => (

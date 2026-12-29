@@ -15,8 +15,13 @@ function LensBar() {
   const { state, activated } = useSelection();
   const threads = useThreads();
   const nav = useNavigate();
+  const { pathname } = useLocation();
+  const home = pathname === "/loom";
+  const open = (id: string) => (pathname.startsWith("/loom") ? nav(`/loom/${id}`) : setProject(id));
   return (
     <header className="relative z-30 flex h-14 shrink-0 items-center gap-5 border-b border-hairline bg-[#090b11] px-6">
+      {/* The home page is about every loom, so nothing here is about just one. */}
+      {home ? <span className="flex-1" /> : <>
       <DropdownMenu>
         <DropdownMenuTrigger className="group -ml-2 flex items-center gap-3 rounded-lg py-1 pr-3 pl-2 transition-colors hover:bg-white/5">
           <Aperture open={0.4} className="size-7" />
@@ -25,7 +30,7 @@ function LensBar() {
         </DropdownMenuTrigger>
         <DropdownMenuContent align="start" sideOffset={8} className="w-[380px] border-hairline-2 bg-[#0b0d14] p-1.5">
           {projects.map((p) => (
-            <DropdownMenuItem key={p.id} onSelect={() => setProject(p.id)} className="items-start gap-3 px-3 py-3">
+            <DropdownMenuItem key={p.id} onSelect={() => open(p.id)} className="items-start gap-3 px-3 py-3">
               <Check className={cn("mt-0.5 !text-gold", p.id !== state.id && "invisible")} />
               <span>
                 <span className="head block text-[14px]">{p.label}</span>
@@ -37,9 +42,10 @@ function LensBar() {
       </DropdownMenu>
       <p className="min-w-0 flex-1 truncate text-[13px] text-ink-2">{state.goal}</p>
       <span className="meta">{activated.length} in context</span>
-      <button type="button" onClick={() => nav("/loom#threads")} className="meta flex items-center gap-1.5 rounded-md px-2 py-1 transition-colors hover:bg-white/5 hover:text-ink">
+      <button type="button" onClick={() => nav(`/loom/${state.id}#threads`)} className="meta flex items-center gap-1.5 rounded-md px-2 py-1 transition-colors hover:bg-white/5 hover:text-ink">
         <CircleHelp className="size-3.5" /> {threads.length} open threads
       </button>
+      </>}
       <button type="button" onClick={() => setPalette(true)} className="flex h-8 items-center gap-2 rounded-md border border-hairline-2 bg-black/20 pr-1.5 pl-3 text-[13px] text-ink-2 transition-colors hover:border-slate-400/50 hover:text-ink">
         <Search className="size-3.5" /> Search
         <kbd className="font-sans meta ml-3 rounded border border-hairline bg-white/5 px-1.5">{isMac ? "⌘" : "Ctrl "}K</kbd>

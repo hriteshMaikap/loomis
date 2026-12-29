@@ -6,7 +6,7 @@ Frontend-only prototype. It starts with sample data; what you add is saved in th
     npm run dev      # http://localhost:5173
     npm run build    # typecheck + production build
 
-The backend is in [backend/](backend/README.md). The app doesn't use it yet.
+The backend is in [backend/](backend/README.md). Only the home page, `/loom`, uses it so far. The other pages run on demo data in the browser.
 
 To run both together, from PowerShell (Ctrl+C stops both):
 
@@ -32,7 +32,7 @@ Without it, captures use a keyword reader and drafts are samples or assembled fr
 | `src/lib/compose.ts`, `ollama.ts`, `extract.ts` | Writing drafts and reading captures |
 | `src/store/useLoom.ts` | Saved state. `useSelection()` is the one place that decides what is in context |
 | `src/strands/` | The line drawing: `Strands` (SVG lines) and `Aperture` (ring) |
-| `src/components/Converge.tsx` | Sources, ring, output: used in the hero and on `/loom` |
+| `src/components/Converge.tsx` | Sources, ring, output: used in the hero and on `/loom/:id` |
 | `src/fonts/` | TeX Gyre Heros, an open Helvetica (GUST licence) |
 | `src/pages/` | One file per route |
 | `src/components/ui/` | shadcn components |

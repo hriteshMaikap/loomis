@@ -7,17 +7,18 @@ import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import Capture from "@/pages/Capture";
 import Landing from "@/pages/Landing";
-import Loom from "@/pages/Loom";
+import Looms from "@/pages/Looms";
 import Memory from "@/pages/Memory";
+import OpenLoom from "@/pages/OpenLoom";
 import Weave from "@/pages/Weave";
 
-const TITLES: Record<string, string> = { "/": "loomis", "/loom": "The Loom", "/capture": "Capture", "/weave": "Synthesis Studio", "/memory": "Memory" };
+const TITLES: Record<string, string> = { "/": "loomis", "/loom": "Your looms", "/capture": "Capture", "/weave": "Synthesis Studio", "/memory": "Memory" };
 
 export default function App() {
   const { pathname } = useLocation();
   const landing = pathname === "/";
   useEffect(() => {
-    document.title = landing ? "loomis" : `${TITLES[pathname] ?? "loomis"} · loomis`;
+    document.title = landing ? "loomis" : `${TITLES[pathname] ?? "Loom"} · loomis`;
     scrollTo(0, 0);
   }, [pathname, landing]);
 
@@ -27,7 +28,8 @@ export default function App() {
         <Routes>
           <Route index element={<Landing />} />
           <Route element={<Shell />}>
-            <Route path="loom" element={<Loom />} />
+            <Route path="loom" element={<Looms />} />
+            <Route path="loom/:id" element={<OpenLoom />} />
             <Route path="capture" element={<Capture />} />
             <Route path="weave" element={<Weave />} />
             <Route path="memory" element={<Memory />} />
