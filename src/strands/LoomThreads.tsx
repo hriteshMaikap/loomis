@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { MODALITY } from "@/data/mockData";
+import type { Modality } from "@/data/types";
 import type { LoomOverview } from "@/lib/looms";
 import { sample, type Pt } from "./geometry";
 
@@ -9,23 +10,12 @@ const MOST = 48;
 export const BUNDLE = 4;
 const KINDS = Object.values(MODALITY).map((m) => m.color);
 
-interface Drawn { strand: number | null; color: string; base: Pt[]; normal: Pt[]; loose: boolean; seed: number; level: number; sway: number; free: number }
+interface Drawn { strand: number | null; color: string; base: Pt[]; normal: Pt[]; loose: boolean; seed: number; level: number; sway: number }
 
 const span = (points: Pt[]) => points.slice(1).reduce((sum, p, i) => sum + Math.hypot(p.x - points[i].x, p.y - points[i].y), 0);
 
 /** The curve through a few points, as many small steps. */
 const curve = (points: Pt[]) => sample(points, Math.round(span(points) / 12));
-
-/** Straight down from one point, then across into a loom from above. */
-function descend({ x, y }: Pt, to: Pt): Pt[] {
-  const bend = to.y - 66, steps = Math.max(1, Math.round((bend - y) / 12));
-  const drop = Array.from({ length: steps }, (_, i) => ({ x, y: y + ((bend - y) * (i + 1)) / steps }));
-  const across = Array.from({ length: 40 }, (_, i) => {
-    const t = (i + 1) / 40, u = 1 - t;
-    return { x: x * (u ** 3 + 3 * u * u * t) + to.x * (3 * u * t * t + t ** 3), y: bend * u ** 3 + 3 * (to.y - 18) * u * u * t + 3 * (to.y - 48) * u * t * t + to.y * t ** 3 };
-  });
-  return [...drop, ...across];
-}
 
 function thread(base: Pt[], color: string, seed: number, strand: number | null): Drawn {
   const steps = base.length - 1;
@@ -33,10 +23,10 @@ function thread(base: Pt[], color: string, seed: number, strand: number | null):
     const a = base[Math.max(0, i - 1)], b = base[Math.min(steps, i + 1)], l = Math.hypot(b.x - a.x, b.y - a.y) || 1;
     return { x: -(b.y - a.y) / l, y: (b.x - a.x) / l };
   });
-  return { strand, color, base, normal, seed, loose: strand === null, level: 1, sway: 1, free: 1 };
+  return { strand, color, base, normal, seed, loose: strand === null, level: 1, sway: 1 };
 }
 
-/** Where each strand runs: in from the right, across the page, and down into every loom that holds it. */
+/** Where each strand runs: in from the right, through the space above a row, and down into every loom that holds it. */
 function route(looms: LoomOverview[], page: HTMLElement): Drawn[] {
   const W = page.clientWidth;
   if (!looms.length) {
@@ -51,29 +41,35 @@ function route(looms: LoomOverview[], page: HTMLElement): Drawn[] {
     if (!card) return [];
     const shown = loom.threads.slice(0, Math.max(3, Math.floor(MOST / looms.length)));
     // LoomCloth spreads the full set, so each thread keeps its place in it.
-    return shown.map((t, i) => ({ ...t, x: card.offsetLeft + card.offsetWidth / 2 + (i - (loom.threads.length - 1) / 2) * BUNDLE, y: card.offsetTop, gutter: card.offsetLeft + card.offsetWidth + 3 + (i * 14) / shown.length }));
+    return shown.map((t, i) => ({ ...t, x: card.offsetLeft + card.offsetWidth / 2 + (i - (loom.threads.length - 1) / 2) * BUNDLE, y: card.offsetTop }));
   });
-  // Threads bound for the right start highest, so those for the left pass beneath the heading.
+  // Every row has its own threads in the space above it, so none has to squeeze past another row.
+  const cards = [...page.querySelectorAll<HTMLElement>("[data-loom]")];
+  return [...new Set(ends.map((e) => e.y))].flatMap((row) => {
+    const above = cards.filter((c) => c.offsetTop < row).map((c) => c.offsetTop + c.offsetHeight);
+    return enter(ends.filter((e) => e.y === row), above.length ? Math.max(...above) + 18 : 24, W);
+  });
+}
+
+interface End { strand_id: number; kind: Modality; x: number; y: number }
+
+/** Brings one row's threads in between `top` and the row itself. */
+function enter(ends: End[], top: number, W: number): Drawn[] {
+  // Threads bound for the right start highest, so those for the left pass beneath them.
   const reach = new Map<number, number[]>();
   ends.forEach((e) => reach.set(e.strand_id, [...(reach.get(e.strand_id) ?? []), e.x]));
   const mean = (id: number) => reach.get(id)!.reduce((a, b) => a + b, 0) / reach.get(id)!.length;
   const order = [...reach.keys()].sort((a, b) => mean(b) - mean(a));
-  const first = Math.min(...ends.map((e) => e.y));
   return ends.map((e): Drawn => {
     const rank = order.indexOf(e.strand_id) / Math.max(1, order.length - 1);
-    // Looms in lower rows are reached down the gap beside their column, never through another loom.
-    const below = e.y > first, x = below ? e.gutter : e.x;
-    const start = 24 + rank * (first - 100), far = W + 40 - x;
-    const turn = Math.min(130, far * 0.4), low = Math.min(start + 34, first - 52);
-    const drop = first - start;
+    const start = top + rank * (e.y - 76 - top), far = W + 40 - e.x, drop = e.y - start;
+    const turn = Math.min(130, far * 0.4), low = Math.min(start + 34, e.y - 52);
     const bend = far < 420
-      ? [{ x: x + far * 0.5, y: start + drop * 0.3 }, { x: x + far * 0.12, y: start + drop * 0.72 }]
-      : [{ x: x + far * 0.62, y: start + 14 }, { x: x + turn, y: low }, { x: x + turn * 0.12, y: first - 26 }];
-    const arrival = curve([{ x: W + 40, y: start }, ...bend, { x, y: first + 8 }]);
-    const path = below ? [...arrival, ...descend({ x, y: first + 8 }, e)] : arrival;
-    const drawn = thread(path, MODALITY[e.kind].color, e.strand_id * 2.4, e.strand_id);
-    // A short run has no room for a long run's waves.
-    return { ...drawn, sway: Math.min(1, far / 620), free: arrival.length / path.length };
+      ? [{ x: e.x + far * 0.5, y: start + drop * 0.3 }, { x: e.x + far * 0.12, y: start + drop * 0.72 }]
+      : [{ x: e.x + far * 0.62, y: start + 14 }, { x: e.x + turn, y: low }, { x: e.x + turn * 0.12, y: e.y - 26 }];
+    const drawn = thread(curve([{ x: W + 40, y: start }, ...bend, { x: e.x, y: e.y + 8 }]), MODALITY[e.kind].color, e.strand_id * 2.4, e.strand_id);
+    // A short run or a low space has no room for big waves.
+    return { ...drawn, sway: Math.min(1, far / 620, (e.y - top) / 210) };
   });
 }
 
@@ -125,7 +121,7 @@ export function LoomThreads({ looms, page, lit }: { looms: LoomOverview[]; page:
         for (let i = from; i <= count; i++) {
           const u = i / steps;
           // Free at the far end, held still where it enters the loom.
-          const slack = s.loose ? 1 : Math.max(0, Math.min(1, (1 - u / s.free) * 1.9)) ** 1.5;
+          const slack = s.loose ? 1 : Math.max(0, Math.min(1, (1 - u) * 1.9)) ** 1.5;
           const sway = s.sway * slack * (15 * Math.sin(u * 5.5 + t * 0.55 + s.seed) + 7 * Math.sin(u * 12 - t * 0.8 + s.seed * 2));
           const x = s.base[i].x + s.normal[i].x * sway, y = s.base[i].y + s.normal[i].y * sway;
           if (i > from) ctx.lineTo(x, y); else ctx.moveTo(x, y);
