@@ -82,12 +82,14 @@ backend/
     app.py                  puts the parts together
     config.py               settings
     health.py               GET /health
+    looms/                  GET /api/looms, and the LoomCatalog shape it relies on
     samples/                the sample looms, and what loads them
     db/
       engine.py             connections
       models.py             the three tables
       migrate.py            applies migrations
       health.py             "does PostgreSQL answer?"
+      looms.py              reads the looms for the home page
       migrations/versions/  one file per change to the tables
   tests/
 ```
@@ -108,7 +110,7 @@ backend/
 | **Interface segregation** | `HealthCheck` asks only for a name and `is_healthy()`, so a check needs no database methods |
 | **Dependency inversion** | `health.py` depends on the `HealthCheck` shape, not on PostgreSQL. Only `app.py` picks the real one |
 
-There is no repository or service layer yet, because nothing would use it. It arrives with the first real query in F1-T4.
+`looms/` follows the same pattern: `router.py` depends on the `LoomCatalog` shape, and `db/looms.py` is the PostgreSQL version of it. There is no service layer, because there are no rules between the API and the query yet.
 
 ## Tests
 

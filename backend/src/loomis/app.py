@@ -7,7 +7,9 @@ from fastapi import FastAPI
 from sqlalchemy import Engine
 
 from loomis.db.health import DatabaseHealthCheck
+from loomis.db.looms import DatabaseLoomCatalog
 from loomis.health import health_router
+from loomis.looms.router import looms_router
 
 
 def create_app(engine: Engine) -> FastAPI:
@@ -18,4 +20,5 @@ def create_app(engine: Engine) -> FastAPI:
 
     app = FastAPI(title="loomis", lifespan=lifespan)
     app.include_router(health_router([DatabaseHealthCheck(engine)]))
+    app.include_router(looms_router(DatabaseLoomCatalog(engine)))
     return app

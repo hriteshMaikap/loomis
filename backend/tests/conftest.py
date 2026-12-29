@@ -5,30 +5,21 @@ import socket
 import subprocess
 import sys
 import time
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterator, Sequence
 from pathlib import Path
 
 import httpx
 import pytest
 from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
-from sqlalchemy import Engine, Row, text
+from sqlalchemy import Engine, text
 
 from loomis.config import Settings
 from loomis.db.engine import build_engine
+from loomis.db.looms import DatabaseLoomCatalog
+from loomis.looms.catalog import LoomOverview
 
 COMMAND = Path(sys.executable).parent / "loomis"
-
-# The home page query from docs/data-model.md.
-HOME = text("""
-    SELECT l.name, count(ls.strand_id) AS strand_count,
-           greatest(l.updated_at, max(ls.updated_at)) AS last_activity
-    FROM looms l
-    LEFT JOIN loom_strands ls ON ls.loom_id = l.id
-    WHERE l.archived_at IS NULL
-    GROUP BY l.id
-    ORDER BY last_activity DESC, l.id DESC
-""")
 
 
 class TestSettings(BaseSettings):
@@ -58,14 +49,9 @@ def database(database_url: str) -> Iterator[Engine]:
 
 
 @pytest.fixture
-def home(database: Engine) -> Callable[[], list[Row]]:
+def home(database: Engine) -> Callable[[], Sequence[LoomOverview]]:
     """What the home page would show right now."""
-
-    def read() -> list[Row]:
-        with database.connect() as connection:
-            return list(connection.execute(HOME))
-
-    return read
+    return DatabaseLoomCatalog(database).overviews
 
 
 @pytest.fixture

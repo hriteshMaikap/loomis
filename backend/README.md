@@ -12,4 +12,4 @@ Run these from `backend/`:
 | Run the tests | `uv run pytest` |
 | Write a migration after changing `models.py` | `uv run alembic revision --autogenerate --rev-id 0002 -m "what changed"` |
 
-Add packages with `uv add`, never pip. API docs: http://127.0.0.1:8000/docs
+Add packages with `uv add`, never pip. Looms: http://127.0.0.1:8000/api/looms. API docs: http://127.0.0.1:8000/docs

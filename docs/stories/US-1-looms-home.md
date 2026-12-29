@@ -93,7 +93,7 @@ A general answer presented as if it came from my notes would be a failure.
 
 | Feature | Builds towards | Needs | Status | Tasks done |
 |---|---|---|---|---|
-| F1 See all my looms | Overview | none | in_progress | 3 / 6 |
+| F1 See all my looms | Overview | none | in_progress | 4 / 6 |
 | F2 Create and manage looms | Overview | F1 | backlog | 0 / 4 |
 | F3 Work inside a loom | Continuity | F1 | backlog | 0 / 5 |
 | F4 Loom direction | Direction | F1, F3 | backlog | 0 / 4 |
@@ -118,8 +118,8 @@ A general answer presented as if it came from my notes would be a failure.
 | F1-T1 | Design the data model: looms, strands, their membership, links | Reviewed and written in [data-model.md](../data-model.md) | M | | done | |
 | F1-T2 | Set up the backend project and database | It starts with one command and creates its tables. See [backend-setup.md](../backend-setup.md) | M | about 15m | done | |
 | F1-T3 | Load the sample looms and strands | A fresh database shows the three sample looms | S | about 5m | done | |
-| F1-T4 | API to list looms with count and last activity | Tested, including with no looms | S | | in_progress | |
-| F1-T5 | Build the home page and loom card | Matches the criteria at 1440 and 1280 wide | M | | backlog | |
+| F1-T4 | API to list looms with count and last activity | Tested, including with no looms | S | about 10m | done | |
+| F1-T5 | Build the home page and loom card | Matches the criteria at 1440 and 1280 wide | M | | in_progress | |
 | F1-T6 | Loading, empty and offline states | Each one checked in the browser | S | | backlog | |
 
 **To settle in this feature**
@@ -186,6 +186,11 @@ A general answer presented as if it came from my notes would be a failure.
 - *Result:* `run.sh` in the project root. Ctrl+C stops both, and if either one stops, so does the other.
 - *Note:* in PowerShell, start it with Git Bash's full path. Plain `bash` can open Windows' own Linux shell, which doesn't have our tools.
 
+**D13 · 2026-12-29 · The home page reads `GET /api/looms`** (F1-T4)
+- *Why (Claude, accepted with F1-T4):* one request returns everything a card needs: id, name, goal, strand count and last activity. The `/api` prefix keeps these addresses apart from the website's own pages, such as `/loom`.
+- *Result:* the API depends on a `LoomCatalog` shape, and only `app.py` chooses the PostgreSQL version of it. There is no paging, because one person's looms fit in one reply.
+- *Would change it:* hundreds of looms.
+
 **Blockers**
 - **F1-B1** · resolved 2026-12-26 · Hritesh creates the `loomis` database user and its two databases, so the password stays private. Steps are in [backend-setup.md](../backend-setup.md).
 
@@ -195,7 +200,10 @@ A general answer presented as if it came from my notes would be a failure.
 - 2026-12-26 · F1-T2 · Hritesh · 3 passed on my own server.
 - 2026-12-26 · F1-T3 · Claude · Added `loomis load-samples`: 3 looms, 16 strands, 21 memberships. All 5 tests pass on Hritesh's server, in `loomis_test`. The sample strands hold summaries, because the demo never had the original texts. Claims, questions, concepts and links stay in the demo's `mockData.ts` until F3 has tables for them, and learning/building mode waits for its own story.
 - 2026-12-29 · F1-T3 · Hritesh · Confirmed.
+- 2026-12-29 · F1-T3 · Claude · The samples have not been loaded into the real `loomis` database yet: it has never held a row. They load correctly in `loomis_test`.
 - 2026-12-26 · F1-T4 · Claude · Two sample looms tie on last activity, which left their order to chance. The home query now puts the newer loom first on a tie.
+- 2026-12-29 · F1-T4 · Claude · Built `GET /api/looms`. All 8 tests pass, 3 of them new: no looms, the sample looms, and the activity rule in D5. If PostgreSQL stops while loomis is running, this address returns a plain 500 error; F1-T6 will turn that into a clear offline state.
+- 2026-12-29 · F1-T4 · Hritesh · Confirmed.
 
 ---
 
