@@ -40,7 +40,7 @@ export function CommandPalette() {
           <CommandList className="max-h-[420px]">
             <CommandEmpty>Nothing matches. Try a strand title or a page name.</CommandEmpty>
             <CommandGroup heading="Switch project">
-              {projects.map((p) => (
+              {projects.filter((p) => !p.archived).map((p) => (
                 <CommandItem key={p.id} value={`project ${p.label} ${p.goal}`}
                   onSelect={run(() => { setProject(p.id); if (location.pathname === "/" || location.pathname.startsWith("/loom")) nav(`/loom/${p.id}`); })}>
                   <ApertureIcon className={state.id === p.id ? "!text-gold" : ""} />

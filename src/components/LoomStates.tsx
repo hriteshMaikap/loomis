@@ -21,6 +21,16 @@ function Command({ children }: { children: string }) {
   return <code className="mt-3 block w-fit max-w-full rounded-md border border-hairline bg-[#0b0d14] px-3 py-2 font-mono text-[13px] break-words text-ink select-all">{children}</code>;
 }
 
+export function AllArchived({ onCreated }: { onCreated: () => void }) {
+  return (
+    <section className="mt-10 max-w-[60ch]">
+      <h2 className="head text-[18px]">All your looms are archived</h2>
+      <p className="mt-2 text-ink-2">Bring one back from the list below, or start a new one.</p>
+      <div className="mt-5"><NewLoom looms={[]} onCreated={onCreated} /></div>
+    </section>
+  );
+}
+
 export function NoLooms({ onCreated }: { onCreated: () => void }) {
   return (
     <section className="mt-10 max-w-[60ch]">
@@ -41,6 +51,10 @@ const PROBLEMS: Record<Problem, { title: string; help: ReactNode }> = {
   database: {
     title: "The database isn't answering",
     help: <p className="mt-2 text-ink-2">loomis is running, but it can't reach PostgreSQL. Open Services in Windows, start postgresql-x64-16, then try again.</p>,
+  },
+  missing: {
+    title: "This loom no longer exists",
+    help: null,
   },
   unknown: {
     title: "Your looms couldn't be loaded",

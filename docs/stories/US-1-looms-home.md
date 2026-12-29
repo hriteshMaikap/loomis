@@ -204,6 +204,7 @@ A general answer presented as if it came from my notes would be a failure.
 - *Why (Hritesh):* the first version was boring and had no identity. The looms were just straight lines, and threads should move in the background.
 - *Result (Claude, accepted with F1-T7):* every moving thread is a real strand, coloured by its kind, and runs into each loom that holds it. Each loom weaves its strands into cloth: one colour band per strand, more cloth for more strands, and one of five weave patterns chosen by its ID. Pointing at a loom lights its threads. When nothing can be shown, loose threads drift instead.
 - *Where it comes from:* loomis's name, the landing page's threads, and data weaving, where the data decides the pattern ([Weave the Wind](https://alumni.artez.nl/?p=4158), [weaving data](https://ucclibrary.pressbooks.pub/weaving-data/?p=95)). Read as search summaries.
+- *Changed 2026-12-29 (Hritesh):* with more than three looms the animation looked very weird, because threads for lower rows squeezed down between the cards. Each row now has its own threads, flowing in from the right through the space above it.
 - *Limits:* the API sends each loom's newest 24 strands, and the page moves at most about 48 threads. It holds still for people who ask their system for less motion.
 
 **Blockers**
@@ -240,7 +241,7 @@ A general answer presented as if it came from my notes would be a failure.
 | F2-T1 | API to create, edit, archive and restore | Tested, including empty and duplicate names | S | | done | |
 | F2-T2 | "New loom" on the home page, including the empty state | The new card appears without a reload | S | | done | |
 | F2-T3 | Move editing into the loom; remove "New project" from the focus card | Create and edit no longer sit together | S | | done | |
-| F2-T4 | Archive and restore | Archived looms leave the home page and can be found again | S | | backlog | |
+| F2-T4 | Archive and restore | Archived looms leave the home page and can be found again | S | | in_review | |
 
 **D17 · 2026-12-29 · Two looms may share a name, with a gentle warning** (F2-T1, F2-T2)
 - *Decided by Claude, accepted with F2-T1 and F2-T2:* Hritesh started Feature 2 with this question open, so Claude used its own suggestion. The dialog says the name is taken and still lets you use it.
@@ -260,6 +261,12 @@ A general answer presented as if it came from my notes would be a failure.
   - The Learning or Building choice is gone from the form, because Hritesh moved it to a later epic. A new loom's workspace uses "building" until then.
   - Every loom now opens a workspace, because "New project" used to be the only way to get one.
 - *Until F3:* the rest of the workspace is still kept in the browser. `src/lib/workspace.ts` links it to its loom by ID, so renaming is safe, and F3 deletes that file. Clearing the browser's storage after renaming a sample loom loses its sample strands in the workspace.
+
+**D20 · 2026-12-29 · Archiving puts a loom away without losing it** (F2-T4)
+- *How (Claude, not yet reviewed):*
+  - "Archive" sits beside "Edit loom" and asks for no confirmation, because it can be undone.
+  - Archived looms are in a closed list at the bottom of the home page, which appears only when there are any. "Bring back" returns a loom to its old place.
+  - They are also left out of the switcher and search. A saved link to one still opens, and offers to bring it back.
 
 **Blockers:** none
 **Comments**

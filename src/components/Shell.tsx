@@ -29,7 +29,7 @@ function LensBar() {
           <ChevronDown className="size-3.5 text-ink-3 transition-transform group-data-[state=open]:rotate-180" />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="start" sideOffset={8} className="w-[380px] border-hairline-2 bg-[#0b0d14] p-1.5">
-          {projects.map((p) => (
+          {projects.filter((p) => !p.archived).map((p) => (
             <DropdownMenuItem key={p.id} onSelect={() => open(p.id)} className="items-start gap-3 px-3 py-3">
               <Check className={cn("mt-0.5 !text-gold", p.id !== state.id && "invisible")} />
               <span>

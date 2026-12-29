@@ -33,6 +33,7 @@ interface LoomState extends Saved {
   vectors: Record<string, number[]>;
   setProject: (id: string) => void;
   saveProject: (p: Project) => void;
+  setArchived: (loomId: number, archived: boolean) => void;
   setOutput: (m: OutputMode) => void;
   setBreadth: (n: number) => void;
   addToContext: (id: string) => void;
@@ -80,6 +81,13 @@ export const useLoom = create<LoomState>()(
             output: MODE_OUTPUTS[p.mode].includes(s.output) ? s.output : MODE_OUTPUTS[p.mode][0],
           };
         }),
+      setArchived: (loomId, archived) => {
+        set((s) => ({ projects: s.projects.map((p) => (p.loomId === loomId ? { ...p, archived } : p)) }));
+        // Weave and Capture work on the current workspace, so it can't be one that was just put away.
+        const { projects, projectId } = get();
+        const next = projects.find((p) => !p.archived);
+        if (next && projects.find((p) => p.id === projectId)?.archived) get().setProject(next.id);
+      },
       setOutput: (output) => set({ output }),
       setBreadth: (breadth) => set({ breadth }),
       addToContext: (id) => set((s) => ({ added: { ...s.added, [s.projectId]: including(s.added[s.projectId], id) }, removed: { ...s.removed, [s.projectId]: without(s.removed[s.projectId], id) } })),

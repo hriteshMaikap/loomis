@@ -6,6 +6,7 @@ const box = "w-full rounded-md border border-hairline-2 bg-black/30 px-3 py-2 te
 const FAILED: Record<Problem, string> = {
   backend: "The loomis backend isn't running, so this wasn't saved. Start it, then try again.",
   database: "The database isn't answering, so this wasn't saved. Start PostgreSQL, then try again.",
+  missing: "This loom no longer exists, so this wasn't saved.",
   unknown: "This couldn't be saved. The reason is in the terminal where loomis is running.",
 };
 

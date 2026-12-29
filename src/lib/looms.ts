@@ -24,13 +24,13 @@ export interface LoomDetails {
 export type LoomEdit = Partial<Pick<LoomDetails, "name" | "goal" | "problem" | "limits">>;
 
 /** What is stopping the looms from loading. */
-export type Problem = "backend" | "database" | "unknown";
+export type Problem = "backend" | "database" | "missing" | "unknown";
 type Reply<T> = { ok: true; data: T } | { ok: false; problem: Problem };
 export type OneLoom = { status: "loading" } | { status: "failed"; problem: Problem } | { status: "ready"; loom: LoomDetails };
 export type Looms = { status: "loading" } | { status: "failed"; problem: Problem } | { status: "ready"; looms: LoomOverview[] };
 
 /** 502 comes from the web server when nothing answers behind it; 503 from the backend itself. */
-const problemIn = (reply: Response): Problem => (reply.status === 502 ? "backend" : reply.status === 503 ? "database" : "unknown");
+const problemIn = (reply: Response): Problem => (reply.status === 502 ? "backend" : reply.status === 503 ? "database" : reply.status === 404 ? "missing" : "unknown");
 
 /** Asks the backend for something, or says what went wrong. */
 async function call<T>(path: string, init?: RequestInit): Promise<Reply<T>> {
@@ -47,6 +47,8 @@ const send = <T,>(method: "POST" | "PATCH", path: string, body: unknown) =>
   call<T>(path, { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
 
 export const createLoom = (name: string, goal: string) => send<LoomDetails>("POST", "", { name, goal });
+export const archiveLoom = (id: number) => call<LoomDetails>(`/${id}/archive`, { method: "PUT" });
+export const restoreLoom = (id: number) => call<LoomDetails>(`/${id}/archive`, { method: "DELETE" });
 export const editLoom = (id: number, edit: LoomEdit) => send<LoomDetails>("PATCH", `/${id}`, edit);
 
 /** Loads one address and can load it again. While retrying, the last result stays on screen. */
@@ -70,9 +72,9 @@ function useLoaded<T>(path: string | null) {
   return { reply: result?.path === path ? result.reply : null, retry, retrying, replace };
 }
 
-/** Every loom, most recently active first. */
-export function useLooms() {
-  const { reply, retry, retrying } = useLoaded<LoomOverview[]>("");
+/** The looms in use, or the archived ones, most recently active first. */
+export function useLooms(which: "in use" | "archived" = "in use") {
+  const { reply, retry, retrying } = useLoaded<LoomOverview[]>(which === "archived" ? "?archived=true" : "");
   const result = useMemo<Looms>(() => (!reply ? { status: "loading" } : reply.ok ? { status: "ready", looms: reply.data } : { status: "failed", problem: reply.problem }), [reply]);
   return { result, retry, retrying };
 }
