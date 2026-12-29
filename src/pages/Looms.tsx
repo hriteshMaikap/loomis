@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import { LoomCard } from "@/components/LoomCard";
+import { NewLoom } from "@/components/NewLoom";
 import { LoomsLoading, LoomsUnavailable, NoLooms } from "@/components/LoomStates";
 import { MODALITIES, MODALITY } from "@/data/mockData";
 import { useLooms, type LoomOverview } from "@/lib/looms";
@@ -17,7 +18,10 @@ export default function Looms() {
       {result.status === "loading" ? null : <LoomThreads looms={looms} page={page} lit={lit} />}
       <div className="absolute inset-0 overflow-y-auto">
         <div ref={page} className="relative min-h-full px-8 pt-10 pb-12">
-          <h1 className="head text-[56px] leading-none !tracking-[-0.045em]">Your looms</h1>
+          <div className="flex items-end gap-7">
+            <h1 className="head text-[56px] leading-none !tracking-[-0.045em]">Your looms</h1>
+            {looms.length ? <NewLoom looms={looms} onCreated={retry} /> : null}
+          </div>
           {looms.length ? (
             <>
               <ul aria-label="Thread colours" className="mt-5 flex gap-5 text-[13px] text-ink-2">
@@ -30,7 +34,7 @@ export default function Looms() {
           ) : null}
           {result.status === "loading" ? <LoomsLoading /> : null}
           {result.status === "failed" ? <LoomsUnavailable problem={result.problem} onRetry={retry} retrying={retrying} /> : null}
-          {result.status === "ready" && !looms.length ? <NoLooms /> : null}
+          {result.status === "ready" && !looms.length ? <NoLooms onCreated={retry} /> : null}
         </div>
       </div>
     </div>

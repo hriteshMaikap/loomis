@@ -94,7 +94,7 @@ A general answer presented as if it came from my notes would be a failure.
 | Feature | Builds towards | Needs | Status | Tasks done |
 |---|---|---|---|---|
 | F1 See all my looms | Overview | none | done | 7 / 7 |
-| F2 Create and manage looms | Overview | F1 | in_progress | 0 / 4 |
+| F2 Create and manage looms | Overview | F1 | in_progress | 2 / 4 |
 | F3 Work inside a loom | Continuity | F1 | backlog | 0 / 5 |
 | F4 Loom direction | Direction | F1, F3 | backlog | 0 / 4 |
 | F5 Ask one loom | Insight | F3 | backlog | 0 / 5 |
@@ -231,22 +231,31 @@ A general answer presented as if it came from my notes would be a failure.
 **Goal:** creating a loom belongs to the home page; editing belongs to the loom itself.
 
 **Acceptance criteria**
-- [ ] I can create a loom with only a name. A goal is optional.
+- [x] I can create a loom with only a name. A goal is optional.
 - [ ] I can edit a loom's name, goal, current problem and limits.
 - [ ] I can archive a loom and bring it back. Its strands are never deleted.
 
 | ID | Task | Done when | Size | Effort | Status | Blocker |
 |---|---|---|---|---|---|---|
-| F2-T1 | API to create, edit, archive and restore | Tested, including empty and duplicate names | S | | backlog | |
-| F2-T2 | "New loom" on the home page, including the empty state | The new card appears without a reload | S | | backlog | |
+| F2-T1 | API to create, edit, archive and restore | Tested, including empty and duplicate names | S | | done | |
+| F2-T2 | "New loom" on the home page, including the empty state | The new card appears without a reload | S | | done | |
 | F2-T3 | Move editing into the loom; remove "New project" from the focus card | Create and edit no longer sit together | S | | backlog | |
 | F2-T4 | Archive and restore | Archived looms leave the home page and can be found again | S | | backlog | |
 
-**To settle in this feature**
-- Are two looms with the same name allowed?
+**D17 · 2026-12-29 · Two looms may share a name, with a gentle warning** (F2-T1, F2-T2)
+- *Decided by Claude, accepted with F2-T1 and F2-T2:* Hritesh started Feature 2 with this question open, so Claude used its own suggestion. The dialog says the name is taken and still lets you use it.
+- *Why:* an ID identifies a loom, not its name, and refusing a name would interrupt someone in the middle of an idea.
+
+**D18 · 2026-12-29 · How changing a loom works** (F2-T1)
+- *Decided by Claude, accepted with F2-T1 and F2-T2:*
+  - A name is 1 to 120 characters, with outer spaces removed.
+  - An edit changes only the fields that are sent, and counts as activity.
+  - Archiving and restoring don't count as activity, so a restored loom returns to its old place.
+  - Nothing in the API deletes a loom or its strands.
 
 **Blockers:** none
-**Comments:** none
+**Comments**
+- 2026-12-29 · F2-T1, F2-T2 · Hritesh · Confirmed.
 
 ---
 

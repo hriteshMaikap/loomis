@@ -17,6 +17,8 @@ const WEAVES: ((e: number, p: number) => boolean)[] = [
 /** A loom's own cloth: its threads fan out from the top and are woven, one colour band per strand. */
 export function LoomCloth({ loom, className }: { loom: LoomOverview; className?: string }) {
   const canvas = useRef<HTMLCanvasElement>(null);
+  // Weave again only when the cloth itself would change, not on every refresh of the list.
+  const cloth = JSON.stringify([loom.id, loom.strand_count, loom.threads]);
   useEffect(() => {
     const el = canvas.current!, ctx = el.getContext("2d")!;
     const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -80,6 +82,6 @@ export function LoomCloth({ loom, className }: { loom: LoomOverview; className?:
     size();
     if (done) paint(1); else frame = requestAnimationFrame(weave);
     return () => { cancelAnimationFrame(frame); sizes.disconnect(); };
-  }, [loom]);
+  }, [cloth]);
   return <canvas ref={canvas} aria-hidden className={className} />;
 }

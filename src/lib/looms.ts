@@ -16,6 +16,19 @@ export interface LoomOverview {
 export type Problem = "backend" | "database" | "unknown";
 export type Looms = { status: "loading" } | { status: "failed"; problem: Problem } | { status: "ready"; looms: LoomOverview[] };
 
+/** 502 comes from the web server when nothing answers behind it; 503 from the backend itself. */
+const problemIn = (reply: Response): Problem => (reply.status === 502 ? "backend" : reply.status === 503 ? "database" : "unknown");
+
+/** Saves a new loom. Answers with what went wrong, or null when it is saved. */
+export async function createLoom(name: string, goal: string): Promise<Problem | null> {
+  try {
+    const reply = await fetch("/api/looms", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name, goal }) });
+    return reply.ok ? null : problemIn(reply);
+  } catch {
+    return "backend";
+  }
+}
+
 async function fetchLooms(signal: AbortSignal): Promise<Looms> {
   let reply: Response;
   try {
@@ -23,8 +36,7 @@ async function fetchLooms(signal: AbortSignal): Promise<Looms> {
   } catch {
     return { status: "failed", problem: "backend" };
   }
-  // 502 comes from the web server when nothing answers behind it; 503 from the backend itself.
-  if (!reply.ok) return { status: "failed", problem: reply.status === 502 ? "backend" : reply.status === 503 ? "database" : "unknown" };
+  if (!reply.ok) return { status: "failed", problem: problemIn(reply) };
   return { status: "ready", looms: (await reply.json()) as LoomOverview[] };
 }
 

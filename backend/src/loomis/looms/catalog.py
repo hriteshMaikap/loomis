@@ -24,6 +24,6 @@ class LoomOverview(BaseModel):
 
 
 class LoomCatalog(Protocol):
-    def overviews(self) -> Sequence[LoomOverview]:
-        """Every loom that isn't archived, most recently active first."""
+    def overviews(self, *, archived: bool = False) -> Sequence[LoomOverview]:
+        """The looms in use, or the archived ones, most recently active first."""
         ...

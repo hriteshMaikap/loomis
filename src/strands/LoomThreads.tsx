@@ -1,4 +1,4 @@
-import { useEffect, useRef, type RefObject } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 import { MODALITY } from "@/data/mockData";
 import type { LoomOverview } from "@/lib/looms";
 import { sample, type Pt } from "./geometry";
@@ -82,12 +82,13 @@ export function LoomThreads({ looms, page, lit }: { looms: LoomOverview[]; page:
   const canvas = useRef<HTMLCanvasElement>(null);
   const hovered = useRef(lit);
   hovered.current = lit;
+  // Kept across refreshes, so a new loom doesn't redraw every thread from the start.
+  const [began] = useState(() => performance.now());
 
   useEffect(() => {
     const el = canvas.current!, content = page.current!, scroller = content.parentElement!, ctx = el.getContext("2d")!;
     const still = matchMedia("(prefers-reduced-motion: reduce)");
     let threads: Drawn[] = [], frame = 0, last = 0, scrolled = -1, dirty = true;
-    const began = performance.now();
 
     const measure = () => {
       const ratio = Math.min(1.5, devicePixelRatio);
@@ -153,7 +154,7 @@ export function LoomThreads({ looms, page, lit }: { looms: LoomOverview[]; page:
     measure();
     frame = requestAnimationFrame(draw);
     return () => { cancelAnimationFrame(frame); sizes.disconnect(); };
-  }, [looms, page]);
+  }, [looms, page, began]);
 
   return <canvas ref={canvas} aria-hidden className="pointer-events-none absolute inset-0 h-full w-full" />;
 }
