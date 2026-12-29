@@ -30,8 +30,8 @@ export function ArchiveLoom({ loom, onArchived }: { loom: Named; onArchived: (lo
   });
   return (
     <>
+      <SaveFailed problem={problem} />
       <button type="button" onClick={file} disabled={busy} className="btn btn-ghost !h-8 !px-3 !text-[13px]"><Archive className="size-3.5" />{busy ? "Archiving" : "Archive"}</button>
-      {problem ? <div className="w-0 min-w-full text-right"><SaveFailed problem={problem} /></div> : null}
     </>
   );
 }

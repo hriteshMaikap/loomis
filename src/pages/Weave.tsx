@@ -293,7 +293,7 @@ export default function Weave() {
                 </AnimatePresence>
                 {braid ? <p className="mb-3 inline-flex items-center gap-2 rounded-full bg-white/[.07] py-1 pr-1.5 pl-3 text-[12.5px] text-ink">From the braid “{braid.title}”<button type="button" aria-label="Dismiss braid label" onClick={closeBraid} className="rounded-full p-0.5 text-ink-2 hover:bg-white/10"><X className="size-3" /></button></p> : null}
                 {!activated.length ? (
-                  <div className="text-ink-2"><p className="text-[17px] text-ink">Not enough in memory for this yet.</p><p className="mt-1">Add a strand on the left, or <Link to="/capture" className="text-gold hover:underline">capture something</Link> about “{state.goal}”.</p></div>
+                  <div className="text-ink-2"><p className="text-[17px] text-ink">Not enough in memory for this yet.</p><p className="mt-1">Add a strand on the left, or <Link to="/capture" className="text-gold hover:underline">capture something</Link> about “{state.goal || state.label}”.</p></div>
                 ) : writing ? (
                   <div aria-live="polite" className="max-w-[68ch] pb-16">
                     <p className="meta mb-3 animate-pulse">{local.writer} is writing from {activated.length} strands</p>

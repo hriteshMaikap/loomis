@@ -26,7 +26,7 @@ The story is done when all of these are true:
 
 - [ ] I can tell what each loom is about and when I last touched it, without opening it.
 - [ ] I can pick a loom to work on within about 10 seconds of arriving.
-- [ ] I can create a loom from the home page, and editing one is clearly a separate action.
+- [x] I can create a loom from the home page, and editing one is clearly a separate action.
 - [ ] I can save an idea from inside a loom, and it belongs to that loom.
 - [ ] I can ask about one loom or all of them, and open every source an answer cites.
 - [ ] When my looms don't hold an answer, I am told so.
@@ -94,8 +94,8 @@ A general answer presented as if it came from my notes would be a failure.
 | Feature | Builds towards | Needs | Status | Tasks done |
 |---|---|---|---|---|
 | F1 See all my looms | Overview | none | done | 7 / 7 |
-| F2 Create and manage looms | Overview | F1 | in_progress | 3 / 4 |
-| F3 Work inside a loom | Continuity | F1 | backlog | 0 / 5 |
+| F2 Create and manage looms | Overview | F1 | done | 4 / 4 |
+| F3 Work inside a loom | Continuity | F1 | in_progress | 1 / 5 |
 | F4 Loom direction | Direction | F1, F3 | backlog | 0 / 4 |
 | F5 Ask one loom | Insight | F3 | backlog | 0 / 5 |
 | F6 Ask across looms | Insight | F4, F5 | backlog | 0 / 4 |
@@ -234,14 +234,14 @@ A general answer presented as if it came from my notes would be a failure.
 **Acceptance criteria**
 - [x] I can create a loom with only a name. A goal is optional.
 - [x] I can edit a loom's name, goal, current problem and limits.
-- [ ] I can archive a loom and bring it back. Its strands are never deleted.
+- [x] I can archive a loom and bring it back. Its strands are never deleted.
 
 | ID | Task | Done when | Size | Effort | Status | Blocker |
 |---|---|---|---|---|---|---|
 | F2-T1 | API to create, edit, archive and restore | Tested, including empty and duplicate names | S | | done | |
 | F2-T2 | "New loom" on the home page, including the empty state | The new card appears without a reload | S | | done | |
 | F2-T3 | Move editing into the loom; remove "New project" from the focus card | Create and edit no longer sit together | S | | done | |
-| F2-T4 | Archive and restore | Archived looms leave the home page and can be found again | S | | in_review | |
+| F2-T4 | Archive and restore | Archived looms leave the home page and can be found again | S | | done | |
 
 **D17 · 2026-12-29 · Two looms may share a name, with a gentle warning** (F2-T1, F2-T2)
 - *Decided by Claude, accepted with F2-T1 and F2-T2:* Hritesh started Feature 2 with this question open, so Claude used its own suggestion. The dialog says the name is taken and still lets you use it.
@@ -263,7 +263,7 @@ A general answer presented as if it came from my notes would be a failure.
 - *Until F3:* the rest of the workspace is still kept in the browser. `src/lib/workspace.ts` links it to its loom by ID, so renaming is safe, and F3 deletes that file. Clearing the browser's storage after renaming a sample loom loses its sample strands in the workspace.
 
 **D20 · 2026-12-29 · Archiving puts a loom away without losing it** (F2-T4)
-- *How (Claude, not yet reviewed):*
+- *How (Claude, accepted with F2-T4):*
   - "Archive" sits beside "Edit loom" and asks for no confirmation, because it can be undone.
   - Archived looms are in a closed list at the bottom of the home page, which appears only when there are any. "Bring back" returns a loom to its old place.
   - They are also left out of the switcher and search. A saved link to one still opens, and offers to bring it back.
@@ -272,6 +272,7 @@ A general answer presented as if it came from my notes would be a failure.
 **Comments**
 - 2026-12-29 · F2-T1, F2-T2 · Hritesh · Confirmed.
 - 2026-12-29 · F2-T3 · Hritesh · Confirmed.
+- 2026-12-29 · F2-T4 · Hritesh · Confirmed. Feature 2 is done.
 
 ---
 
@@ -280,26 +281,34 @@ A general answer presented as if it came from my notes would be a failure.
 **Goal:** opening a loom takes me to its Weave workspace, where I can also add new ideas.
 
 **Acceptance criteria**
-- [ ] `/loom/:id` opens the loom's workspace, and the link works after a refresh.
+- [x] `/loom/:id` opens the loom's workspace, and the link works after a refresh.
 - [ ] A capture box there saves to this loom.
 - [ ] A new strand appears immediately; its concepts and links follow in the background.
 - [ ] If processing fails, the original text is kept and I can retry.
-- [ ] I can get back to all looms in one click.
+- [x] I can get back to all looms in one click.
 
 | ID | Task | Done when | Size | Effort | Status | Blocker |
 |---|---|---|---|---|---|---|
-| F3-T1 | Route each loom to its own Weave workspace | Links, refresh and back button all work | M | | backlog | |
+| F3-T1 | Route each loom to its own Weave workspace | Links, refresh and back button all work | M | | done | |
 | F3-T2 | API to save a strand to a loom | The original is stored before any processing | S | | backlog | |
 | F3-T3 | Process captures in the background: concepts, questions, links | A slow or missing model never blocks saving | M | | backlog | |
 | F3-T4 | Capture box in the workspace, with progress and retry | Scenario C works from start to finish | M | | backlog | |
 | F3-T5 | Move selection and drafts from the browser to the backend | Weave works as before with the browser's storage cleared | L | | backlog | |
 
-**To settle in this feature**
-- Where do today's Loom sections (braids, open threads) go inside the workspace?
-- What happens to a capture with no loom? Suggested: an "Unsorted" loom that proposes a home for it.
+**D21 · 2026-12-29 · A loom opens on Weave, with an Overview beside it** (F3-T1)
+- *Why (Hritesh):* opening a loom should go to its workspace.
+- *How (Claude, accepted with F3-T1):*
+  - `/loom/:id` is the Weave workspace. `/loom/:id/overview` keeps the focus, braids, open threads and quick capture.
+  - "Weave" left the sidebar and search, because weaving always belongs to one loom. The old `/weave` address opens the loom you were last in.
+  - "All looms", "Edit loom" and "Archive" are in one bar on both views.
+
+**D22 · 2026-12-29 · A capture with no loom goes to an "Unsorted" loom** (F3-T2 to F3-T4)
+- *Suggested by Claude:* "Unsorted" keeps it safe and proposes a home for it. Hritesh said to start Feature 3 when asked with this suggestion in the question.
+- *Not built yet.* Nothing can be captured without a loom until the capture API exists.
 
 **Blockers:** none
-**Comments:** none
+**Comments**
+- 2026-12-29 · F3-T1 · Hritesh · Confirmed.
 
 ---
 

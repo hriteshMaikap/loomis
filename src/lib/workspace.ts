@@ -15,6 +15,9 @@ export function workspaceOf(loom: Named, looms: Named[], projects: Project[]): P
   return oldest ? projects.find((p) => p.loomId === undefined && p.label === loom.name) : undefined;
 }
 
+/** Where a workspace is opened: by its loom's id, once it has one. */
+export const addressOf = (p: Project) => `/loom/${p.loomId ?? p.id}`;
+
 /** The loom an address means. Workspace ids still appear in links made inside the browser. */
 export function loomIdAt(address: string, looms: Named[], projects: Project[]): number | undefined {
   if (/^\d{1,15}$/.test(address)) return Number(address);

@@ -3,7 +3,9 @@ import { AnimatePresence, motion } from "motion/react";
 import { Link, NavLink, useLocation, useNavigate, useOutlet } from "react-router";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
+import { addressOf } from "@/lib/workspace";
 import { Aperture } from "@/strands/Aperture";
+import type { Project } from "@/data/types";
 import { useLoom, useLocalModels, useSelection, useThreads } from "@/store/useLoom";
 import { ROUTES } from "./CommandPalette";
 import { Mark } from "./strand";
@@ -17,7 +19,7 @@ function LensBar() {
   const nav = useNavigate();
   const { pathname } = useLocation();
   const home = pathname === "/loom";
-  const open = (id: string) => (pathname.startsWith("/loom") ? nav(`/loom/${id}`) : setProject(id));
+  const open = (p: Project) => (pathname.startsWith("/loom") ? nav(addressOf(p)) : setProject(p.id));
   return (
     <header className="relative z-30 flex h-14 shrink-0 items-center gap-5 border-b border-hairline bg-[#090b11] px-6">
       {/* The home page is about every loom, so nothing here is about just one. */}
@@ -30,7 +32,7 @@ function LensBar() {
         </DropdownMenuTrigger>
         <DropdownMenuContent align="start" sideOffset={8} className="w-[380px] border-hairline-2 bg-[#0b0d14] p-1.5">
           {projects.filter((p) => !p.archived).map((p) => (
-            <DropdownMenuItem key={p.id} onSelect={() => open(p.id)} className="items-start gap-3 px-3 py-3">
+            <DropdownMenuItem key={p.id} onSelect={() => open(p)} className="items-start gap-3 px-3 py-3">
               <Check className={cn("mt-0.5 !text-gold", p.id !== state.id && "invisible")} />
               <span>
                 <span className="head block text-[14px]">{p.label}</span>
@@ -42,7 +44,7 @@ function LensBar() {
       </DropdownMenu>
       <p className="min-w-0 flex-1 truncate text-[13px] text-ink-2">{state.goal}</p>
       <span className="meta">{activated.length} in context</span>
-      <button type="button" onClick={() => nav(`/loom/${state.id}#threads`)} className="meta flex items-center gap-1.5 rounded-md px-2 py-1 transition-colors hover:bg-white/5 hover:text-ink">
+      <button type="button" onClick={() => nav(`${addressOf(state)}/overview#threads`)} className="meta flex items-center gap-1.5 rounded-md px-2 py-1 transition-colors hover:bg-white/5 hover:text-ink">
         <CircleHelp className="size-3.5" /> {threads.length} open threads
       </button>
       </>}
@@ -56,6 +58,8 @@ function LensBar() {
 
 export function Shell() {
   const { pathname } = useLocation();
+  // A loom's own views are one place, so switching between them doesn't load the loom again.
+  const place = pathname.split("/").slice(0, 3).join("/");
   const outlet = useOutlet();
   useLocalModels();
   return (
@@ -77,7 +81,7 @@ export function Shell() {
       <div className="flex min-w-0 flex-1 flex-col">
         <LensBar />
         <AnimatePresence mode="wait" initial={false}>
-          <motion.main key={pathname} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.14 }} className="relative min-h-0 flex-1">
+          <motion.main key={place} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.14 }} className="relative min-h-0 flex-1">
             {outlet}
           </motion.main>
         </AnimatePresence>

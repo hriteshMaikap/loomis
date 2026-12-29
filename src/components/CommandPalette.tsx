@@ -4,13 +4,13 @@ import { useNavigate } from "react-router";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList, CommandShortcut } from "@/components/ui/command";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { MODE_OUTPUTS, OUTPUT_MODES } from "@/data/mockData";
+import { addressOf } from "@/lib/workspace";
 import { useLoom, useSelection } from "@/store/useLoom";
 import { ModalityIcon } from "./strand";
 
 export const ROUTES = [
   { to: "/loom", label: "Looms", hint: "Everything you are working on", icon: Spline },
   { to: "/capture", label: "Capture", hint: "Add something new", icon: PenLine },
-  { to: "/weave", label: "Weave", hint: "Synthesis Studio", icon: ApertureIcon },
   { to: "/memory", label: "Memory", hint: "Graph, tiers, activity", icon: Network },
 ];
 
@@ -42,7 +42,7 @@ export function CommandPalette() {
             <CommandGroup heading="Switch project">
               {projects.filter((p) => !p.archived).map((p) => (
                 <CommandItem key={p.id} value={`project ${p.label} ${p.goal}`}
-                  onSelect={run(() => { setProject(p.id); if (location.pathname === "/" || location.pathname.startsWith("/loom")) nav(`/loom/${p.id}`); })}>
+                  onSelect={run(() => { setProject(p.id); if (location.pathname === "/" || location.pathname.startsWith("/loom")) nav(addressOf(p)); })}>
                   <ApertureIcon className={state.id === p.id ? "!text-gold" : ""} />
                   <span>{p.label}</span>
                   <span className="truncate text-ink-3">{p.goal}</span>
@@ -61,7 +61,7 @@ export function CommandPalette() {
             </CommandGroup>
             <CommandGroup heading="Write">
               {MODE_OUTPUTS[state.mode].map((m) => (
-                <CommandItem key={m} value={`weave ${OUTPUT_MODES[m].label}`} onSelect={run(() => { setOutput(m); nav("/weave"); })}>
+                <CommandItem key={m} value={`weave ${OUTPUT_MODES[m].label}`} onSelect={run(() => { setOutput(m); nav(addressOf(state)); })}>
                   <Sparkles /> {OUTPUT_MODES[m].label}
                 </CommandItem>
               ))}

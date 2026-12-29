@@ -1,19 +1,21 @@
 import { useEffect } from "react";
-import { Link, useNavigate, useParams } from "react-router";
+import { Link, Navigate, useNavigate, useParams } from "react-router";
 import { ArchiveLoom, RestoreLoom } from "@/components/ArchiveLoom";
 import { EditLoom } from "@/components/EditLoom";
+import { LoomBar } from "@/components/LoomBar";
 import { LoomsUnavailable } from "@/components/LoomStates";
 import { useLoomDetails, useLooms } from "@/lib/looms";
 import { loomIdAt, withLoom, workspaceOf } from "@/lib/workspace";
 import Loom from "@/pages/Loom";
+import Weave from "@/pages/Weave";
 import { useLoom } from "@/store/useLoom";
 
 /**
- * Opens one loom at /loom/:id. Its name, goal, problem and limits come from the backend.
+ * Opens one loom: its Weave workspace at /loom/:id, and its Overview at /loom/:id/overview. Its name, goal, problem and limits come from the backend.
  * Until F3, the rest of the workspace still lives in the browser.
  */
 export default function OpenLoom() {
-  const { id = "" } = useParams();
+  const { id = "", view } = useParams();
   const nav = useNavigate();
   const list = useLooms();
   const { projects, projectId, setProject, saveProject, setArchived } = useLoom();
@@ -40,13 +42,19 @@ export default function OpenLoom() {
   if (list.result.status === "loading" || (loomId !== undefined && details.result.status === "loading")) return null;
   if (!failed && !archived) {
     if (workspace && workspace.id === projectId) {
+      if (view && view !== "overview") return <Navigate to={`/loom/${id}`} replace />;
       return (
-        <Loom action={loom ? (
-          <div className="flex flex-wrap justify-end gap-2">
-            <EditLoom loom={loom} others={looms.filter((l) => l.id !== loom.id)} onSaved={details.replace} />
-            <ArchiveLoom loom={loom} onArchived={(filed) => { details.replace(filed); nav("/loom"); }} />
-          </div>
-        ) : null} />
+        <div className="flex h-full flex-col">
+          <LoomBar address={`/loom/${id}`}>
+            {loom ? (
+              <>
+                <ArchiveLoom loom={loom} onArchived={(filed) => { details.replace(filed); nav("/loom"); }} />
+                <EditLoom loom={loom} others={looms.filter((l) => l.id !== loom.id)} onSaved={details.replace} />
+              </>
+            ) : null}
+          </LoomBar>
+          <div className="min-h-0 flex-1">{view ? <Loom /> : <Weave />}</div>
+        </div>
       );
     }
     // The effect above is about to open this loom's workspace, or make it.

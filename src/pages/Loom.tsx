@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { ArrowRight, Check, CornerDownLeft, Plus } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { Link, useLocation, useNavigate } from "react-router";
@@ -10,6 +10,7 @@ import { MODALITY } from "@/data/mockData";
 import type { Braid, Strand } from "@/data/types";
 import { extract } from "@/lib/extract";
 import { cn } from "@/lib/utils";
+import { addressOf } from "@/lib/workspace";
 import { useBraids, useLoom, useSelection, useThreads } from "@/store/useLoom";
 
 function describe(b: Braid, get: (id: string) => Strand) {
@@ -28,7 +29,7 @@ function BraidRow({ braid, get, onOpen, onPick }: { braid: Braid; get: (id: stri
         <h3 className="head text-[18px] text-ink">{braid.title}</h3>
         <p className="mt-1 text-[13px] text-ink-3">{describe(braid, get)}</p>
         <p className="mt-2 text-[14px] text-ink-2">{braid.insight}</p>
-        <button type="button" onClick={onOpen} className="btn btn-ghost mt-4 !h-8 !px-3 !text-[13px]">Open in Synthesis Studio <ArrowRight className="size-3.5" /></button>
+        <button type="button" onClick={onOpen} className="btn btn-ghost mt-4 !h-8 !px-3 !text-[13px]">Open in Weave <ArrowRight className="size-3.5" /></button>
       </div>
     </motion.section>
   );
@@ -58,7 +59,7 @@ function QuickCapture() {
 }
 
 function Rail() {
-  const { byId, activeIds } = useSelection();
+  const { byId, activeIds, state } = useSelection();
   const { captured, closeThread, addThread, addToContext } = useLoom();
   const threads = useThreads();
   const nav = useNavigate();
@@ -85,7 +86,7 @@ function Rail() {
                   <p className="pr-8 text-[13.5px] leading-snug text-ink">{t.text}</p>
                   <p className="mt-1.5 flex items-center gap-1.5 text-[12px] text-ink-3">
                     <span>{t.kind === "question" ? "Question" : "Next step"}</span>
-                    {s ? <button type="button" onClick={() => { addToContext(s.id); nav("/weave"); }} className="flex min-w-0 items-center gap-1.5 transition-colors hover:text-ink"><ModalityIcon strand={s} className="size-3" /><span className="truncate">{s.short}</span><ArrowRight className="size-3 shrink-0 opacity-0 transition-opacity group-hover:opacity-100" /></button> : null}
+                    {s ? <button type="button" onClick={() => { addToContext(s.id); nav(addressOf(state)); }} className="flex min-w-0 items-center gap-1.5 transition-colors hover:text-ink"><ModalityIcon strand={s} className="size-3" /><span className="truncate">{s.short}</span><ArrowRight className="size-3 shrink-0 opacity-0 transition-opacity group-hover:opacity-100" /></button> : null}
                   </p>
                   <button type="button" aria-label={`Close thread: ${t.text}`} title="Done" onClick={() => closeThread(t.key)} className="absolute top-2.5 right-0 rounded-md p-1.5 text-ink-3 transition-colors hover:bg-white/10 hover:text-ink"><Check className="size-3.5" /></button>
                 </motion.li>
@@ -106,7 +107,8 @@ function Rail() {
   );
 }
 
-export default function Loom({ action }: { action?: ReactNode }) {
+/** The Overview of a loom: its focus, what is coming together, and what is still open. */
+export default function Loom() {
   const { state, activated, byId, woven } = useSelection();
   const braids = useBraids();
   const openBraid = useLoom((s) => s.openBraid);
@@ -123,9 +125,9 @@ export default function Loom({ action }: { action?: ReactNode }) {
               <h1 className="head text-[30px] !tracking-[-0.03em]">{state.label}</h1>
               <p className="meta">{activated.length} {activated.length === 1 ? "strand" : "strands"} in context, {woven.toLocaleString()} tokens</p>
             </div>
-            <div className="mt-4"><FocusCard project={state} action={action} /></div>
+            <div className="mt-4"><FocusCard project={state} /></div>
             <h2 className="head mt-8 mb-3 text-[15px]">What is coming together</h2>
-            {braids.map((b) => <BraidRow key={b.id} braid={b} get={get} onOpen={() => { openBraid(b); nav("/weave"); }} onPick={(id) => nav(`/memory?strand=${id}`)} />)}
+            {braids.map((b) => <BraidRow key={b.id} braid={b} get={get} onOpen={() => { openBraid(b); nav(addressOf(state)); }} onPick={(id) => nav(`/memory?strand=${id}`)} />)}
             {!braids.length ? (
               <div className="border-t border-hairline py-8 text-ink-2">
                 <p className="text-[16px] text-ink">{activated.length ? "Nothing is linked yet." : "Your memory has little on this so far."}</p>
