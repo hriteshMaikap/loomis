@@ -1,11 +1,14 @@
 """Reads looms from PostgreSQL."""
 
+from collections import defaultdict
 from collections.abc import Sequence
 
-from sqlalchemy import Engine, func, select
+from sqlalchemy import Connection, Engine, func, select
 
-from loomis.db.models import Loom, LoomStrand
-from loomis.looms.catalog import LoomOverview
+from loomis.db.models import Loom, LoomStrand, Strand
+from loomis.looms.catalog import LoomOverview, Thread
+
+THREADS_PER_LOOM = 24
 
 
 class DatabaseLoomCatalog:
@@ -32,6 +35,31 @@ class DatabaseLoomCatalog:
             .order_by(last_activity.desc(), Loom.id.desc())
         )
         with self._engine.connect() as connection:
+            threads = self._threads(connection)
             return [
-                LoomOverview.model_validate(row) for row in connection.execute(query)
+                LoomOverview(**row, threads=threads[row["id"]])
+                for row in connection.execute(query).mappings()
             ]
+
+    def _threads(self, connection: Connection) -> dict[int, list[Thread]]:
+        newest_first = (
+            func.row_number()
+            .over(
+                partition_by=LoomStrand.loom_id,
+                order_by=(LoomStrand.added_at.desc(), LoomStrand.strand_id.desc()),
+            )
+            .label("place")
+        )
+        ranked = select(
+            LoomStrand.loom_id, LoomStrand.strand_id, newest_first
+        ).subquery()
+        query = (
+            select(ranked.c.loom_id, ranked.c.strand_id, Strand.kind)
+            .join(Strand, Strand.id == ranked.c.strand_id)
+            .where(ranked.c.place <= THREADS_PER_LOOM)
+            .order_by(ranked.c.loom_id, ranked.c.place)
+        )
+        threads: dict[int, list[Thread]] = defaultdict(list)
+        for loom_id, strand_id, kind in connection.execute(query):
+            threads[loom_id].append(Thread(strand_id=strand_id, kind=kind))
+        return threads

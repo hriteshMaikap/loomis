@@ -32,6 +32,14 @@ def test_the_sample_looms_are_listed_with_count_and_activity(
     ]
     assert ages == [3, 3, 6]
 
+    # The home page draws each strand, and a shared one runs into both looms.
+    drawn = [{thread["strand_id"] for thread in loom["threads"]} for loom in looms]
+    assert [len(strands) for strands in drawn] == [8, 7, 6]
+    assert len(set.union(*drawn)) == 16
+    assert {thread["kind"] for loom in looms for thread in loom["threads"]} == {
+        "paper", "note", "article", "social", "media",
+    }
+
 
 def test_only_activity_inside_a_loom_moves_it_up(database, start_loomis):
     """The rule agreed in D5."""

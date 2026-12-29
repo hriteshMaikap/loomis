@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { Link, useParams } from "react-router";
+import { LoomsUnavailable } from "@/components/LoomStates";
 import { useLooms } from "@/lib/looms";
 import Loom from "@/pages/Loom";
 import { useLoom } from "@/store/useLoom";
@@ -11,7 +12,7 @@ import { useLoom } from "@/store/useLoom";
  */
 export default function OpenLoom() {
   const { id } = useParams();
-  const result = useLooms();
+  const { result, retry, retrying } = useLooms();
   const { projects, projectId, setProject } = useLoom();
   const loom = result.status === "ready" ? result.looms.find((l) => String(l.id) === id) : undefined;
   const target = (projects.find((p) => p.id === id) ?? projects.find((p) => p.label === loom?.name))?.id;
@@ -21,8 +22,9 @@ export default function OpenLoom() {
   if (result.status === "loading") return null;
   return (
     <div className="px-8 pt-8">
-      <h1 className="head text-[30px] !tracking-[-0.03em]">{loom?.name ?? (result.status === "offline" ? "loomis can't reach its backend" : "There is no loom here")}</h1>
+      <h1 className="head text-[30px] !tracking-[-0.03em]">{loom?.name ?? (result.status === "failed" ? "This loom can't be opened" : "There is no loom here")}</h1>
       {loom ? <p className="mt-2 text-ink-2">{loom.goal ? `${loom.goal}. ` : ""}Its workspace isn't ready yet.</p> : null}
+      {result.status === "failed" ? <LoomsUnavailable problem={result.problem} onRetry={retry} retrying={retrying} /> : null}
       <Link to="/loom" className="btn btn-ghost mt-6">All looms</Link>
     </div>
   );

@@ -92,7 +92,7 @@ Shared classes in `index.css`: `.head`, `.meta`, `.panel`, `.strand-bar`, `.btn`
 ## Pages
 
 - **Landing** `/`: hero, five-step tabs, technical thesis, Learning/Building demo.
-- **Your looms** `/loom`: a card for every loom, from the backend's `GET /api/looms`. The top bar shows no project here.
+- **Your looms** `/loom`: a card for every loom, from the backend's `GET /api/looms`. The top bar shows no project here. `strands/LoomThreads.tsx` draws the moving threads and `strands/LoomCloth.tsx` each loom's cloth, both from the strands in that reply.
 - **One loom** `/loom/:id`: focus card, braids, open threads, quick capture.
 - **Capture** `/capture`: input and assimilation inspector; click a link type to change it.
 - **Weave** `/weave` (Synthesis Studio): choose what to make or ask a question, ingredients, cited draft with keep, correct, reject and go deeper, export to Markdown.

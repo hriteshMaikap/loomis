@@ -5,7 +5,7 @@
 | **Epic** | loomis: turn what I collect into something I can learn from or build |
 | **Status** | in_progress |
 | **Page** | `/loom`, plus opening one loom at `/loom/:id` |
-| **Features** | 6, with 28 tasks |
+| **Features** | 6, with 29 tasks |
 
 ## User story
 
@@ -93,8 +93,8 @@ A general answer presented as if it came from my notes would be a failure.
 
 | Feature | Builds towards | Needs | Status | Tasks done |
 |---|---|---|---|---|
-| F1 See all my looms | Overview | none | in_progress | 5 / 6 |
-| F2 Create and manage looms | Overview | F1 | backlog | 0 / 4 |
+| F1 See all my looms | Overview | none | done | 7 / 7 |
+| F2 Create and manage looms | Overview | F1 | in_progress | 0 / 4 |
 | F3 Work inside a loom | Continuity | F1 | backlog | 0 / 5 |
 | F4 Loom direction | Direction | F1, F3 | backlog | 0 / 4 |
 | F5 Ask one loom | Insight | F3 | backlog | 0 / 5 |
@@ -110,8 +110,8 @@ A general answer presented as if it came from my notes would be a failure.
 - [x] Each card shows the loom's name, goal, strand count and last activity.
 - [x] Looms are ordered by latest activity.
 - [x] Clicking a card opens that loom.
-- [ ] Loading, empty and "backend not running" each have their own clear state.
-- [ ] Data survives restarting both the app and the backend.
+- [x] Loading, empty and "backend not running" each have their own clear state.
+- [x] Data survives restarting both the app and the backend.
 
 | ID | Task | Done when | Size | Effort | Status | Blocker |
 |---|---|---|---|---|---|---|
@@ -120,7 +120,8 @@ A general answer presented as if it came from my notes would be a failure.
 | F1-T3 | Load the sample looms and strands | A fresh database shows the three sample looms | S | about 5m | done | |
 | F1-T4 | API to list looms with count and last activity | Tested, including with no looms | S | about 10m | done | |
 | F1-T5 | Build the home page and loom card | Matches the criteria at 1440 and 1280 wide | M | about 20m | done | |
-| F1-T6 | Loading, empty and offline states | Each one checked in the browser | S | | in_progress | |
+| F1-T6 | Loading, empty and offline states | Each one checked in the browser | S | about 20m | done | |
+| F1-T7 | Give the home page loomis's own identity | Hritesh is happy with how it looks and moves | M | about 45m | done | |
 
 **To settle in this feature**
 - When a strand's text is edited, do we keep the earlier version? Suggested: yes, because older answers may cite it. Accepted with the data model (D6), to be designed later. Nothing in F1 edits strands, so this only has to be settled before editing is built.
@@ -195,6 +196,16 @@ A general answer presented as if it came from my notes would be a failure.
 - *Why (Claude, accepted with F1-T5):* the home page is about every loom, so the top bar no longer shows one project there. Each card draws one thread per strand (up to 40), so a fuller loom looks fuller. Activity reads as "today" or "3 days ago", then as a date after a month.
 - *Until F3:* a loom's own page still shows the demo's browser data, matched by name. A loom with no demo version says its workspace isn't ready yet.
 
+**D15 · 2026-12-29 · Each failure says what stopped and how to fix it** (F1-T6)
+- *Why (Claude, accepted with F1-T6):* a stopped backend and a stopped database need different fixes, so they get different messages, each with "Try again". The backend answers 503 when PostgreSQL is down, and the web server answers 502 when the backend is down.
+- *Empty state:* it says what a loom is and gives the command for the sample looms. Scenario B asks for "create the first one". That button comes with F2-T2, because creating a loom isn't possible yet.
+
+**D16 · 2026-12-29 · The home page is a working loom** (F1-T7)
+- *Why (Hritesh):* the first version was boring and had no identity. The looms were just straight lines, and threads should move in the background.
+- *Result (Claude, accepted with F1-T7):* every moving thread is a real strand, coloured by its kind, and runs into each loom that holds it. Each loom weaves its strands into cloth: one colour band per strand, more cloth for more strands, and one of five weave patterns chosen by its ID. Pointing at a loom lights its threads. When nothing can be shown, loose threads drift instead.
+- *Where it comes from:* loomis's name, the landing page's threads, and data weaving, where the data decides the pattern ([Weave the Wind](https://alumni.artez.nl/?p=4158), [weaving data](https://ucclibrary.pressbooks.pub/weaving-data/?p=95)). Read as search summaries.
+- *Limits:* the API sends each loom's newest 24 strands, and the page moves at most about 48 threads. It holds still for people who ask their system for less motion.
+
 **Blockers**
 - **F1-B1** · resolved 2026-12-26 · Hritesh creates the `loomis` database user and its two databases, so the password stays private. Steps are in [backend-setup.md](../backend-setup.md).
 
@@ -210,6 +221,8 @@ A general answer presented as if it came from my notes would be a failure.
 - 2026-12-29 · F1-T4 · Hritesh · Confirmed.
 - 2026-12-29 · F1-T5 · Claude · Checked in the browser at 1440 and 1280 wide with the sample looms: count, goal, activity and order match the database. Opening a card, refreshing, going back, an unknown address, the loom switcher, the open threads link and search all work. Also checked, on `loomis_test`: no goal, very long names, 0, 1 and 60 strands, and an old loom. The count on a card can differ from "in context" on the loom's page (6 and 7 for Graph RAG & Memory), because the demo picks its own strands. Loading, empty and offline are plain text for now (F1-T6).
 - 2026-12-29 · F1-T5 · Hritesh · Confirmed.
+- 2026-12-29 · F1-T6 · Claude · Saw every state in the browser by causing it for real on a temporary PostgreSQL server: an empty database, a locked table (loading), a stopped database and a stopped backend. "Try again" recovered from both failures. These checks were by hand; there is no automated test for them.
+- 2026-12-29 · F1-T6, F1-T7 · Hritesh · Confirmed. Feature 1 is done.
 
 ---
 
@@ -225,7 +238,7 @@ A general answer presented as if it came from my notes would be a failure.
 | ID | Task | Done when | Size | Effort | Status | Blocker |
 |---|---|---|---|---|---|---|
 | F2-T1 | API to create, edit, archive and restore | Tested, including empty and duplicate names | S | | backlog | |
-| F2-T2 | "New loom" on the home page | The new card appears without a reload | S | | backlog | |
+| F2-T2 | "New loom" on the home page, including the empty state | The new card appears without a reload | S | | backlog | |
 | F2-T3 | Move editing into the loom; remove "New project" from the focus card | Create and edit no longer sit together | S | | backlog | |
 | F2-T4 | Archive and restore | Archived looms leave the home page and can be found again | S | | backlog | |
 

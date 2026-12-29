@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import type { Modality } from "@/data/types";
 
 /** One loom as the backend lists it. Matches LoomOverview in the backend. */
 export interface LoomOverview {
@@ -7,22 +8,42 @@ export interface LoomOverview {
   goal: string;
   strand_count: number;
   last_activity: string;
+  /** The newest strands, enough to draw the loom. */
+  threads: { strand_id: number; kind: Modality }[];
 }
 
-export type Looms = { status: "loading" } | { status: "offline" } | { status: "ready"; looms: LoomOverview[] };
+/** What is stopping the looms from loading. */
+export type Problem = "backend" | "database" | "unknown";
+export type Looms = { status: "loading" } | { status: "failed"; problem: Problem } | { status: "ready"; looms: LoomOverview[] };
 
-/** Every loom, most recently active first. */
-export function useLooms(): Looms {
+async function fetchLooms(signal: AbortSignal): Promise<Looms> {
+  let reply: Response;
+  try {
+    reply = await fetch("/api/looms", { signal });
+  } catch {
+    return { status: "failed", problem: "backend" };
+  }
+  // 502 comes from the web server when nothing answers behind it; 503 from the backend itself.
+  if (!reply.ok) return { status: "failed", problem: reply.status === 502 ? "backend" : reply.status === 503 ? "database" : "unknown" };
+  return { status: "ready", looms: (await reply.json()) as LoomOverview[] };
+}
+
+/** Every loom, most recently active first. While retrying, the last result stays on screen. */
+export function useLooms() {
   const [result, setResult] = useState<Looms>({ status: "loading" });
+  const [attempt, setAttempt] = useState(0);
+  const [retrying, setRetrying] = useState(false);
   useEffect(() => {
     const request = new AbortController();
-    fetch("/api/looms", { signal: request.signal })
-      .then((r) => (r.ok ? (r.json() as Promise<LoomOverview[]>) : Promise.reject(new Error(`${r.status}`))))
-      .then((looms) => setResult({ status: "ready", looms }))
-      .catch(() => { if (!request.signal.aborted) setResult({ status: "offline" }); });
+    void fetchLooms(request.signal).then((next) => {
+      if (request.signal.aborted) return;
+      setResult(next);
+      setRetrying(false);
+    });
     return () => request.abort();
-  }, []);
-  return result;
+  }, [attempt]);
+  const retry = useCallback(() => { setRetrying(true); setAttempt((n) => n + 1); }, []);
+  return { result, retry, retrying };
 }
 
 const relative = new Intl.RelativeTimeFormat("en", { numeric: "auto" });
