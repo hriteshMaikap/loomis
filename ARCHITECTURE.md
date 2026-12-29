@@ -32,7 +32,7 @@ A frontend-only, desktop-first prototype: save sources, set the focus of a proje
       main.tsx, App.tsx     entry, routes, global providers
       pages/                Landing, Loom, Capture, Weave, Memory
       components/           Shell, CommandPalette, Converge, MemoryGraph,
-                            MemoryTiers, Telemetry (Activity tab), FocusCard, strand (shared bits), ui/ (shadcn)
+                            MemoryTiers, Telemetry (Activity tab), FocusCard, NewLoom, EditLoom, LoomForm (what those two share), strand (shared bits), ui/ (shadcn)
       strands/              geometry.ts, Strands.tsx, Aperture.tsx
       store/useLoom.ts      saved state, selection hooks, braids, threads
       data/                 types.ts, mockData.ts, projections.ts

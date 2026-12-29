@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
 import { ArrowRight, Check, CornerDownLeft, Plus } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { Link, useLocation, useNavigate } from "react-router";
@@ -106,7 +106,7 @@ function Rail() {
   );
 }
 
-export default function Loom() {
+export default function Loom({ action }: { action?: ReactNode }) {
   const { state, activated, byId, woven } = useSelection();
   const braids = useBraids();
   const openBraid = useLoom((s) => s.openBraid);
@@ -121,15 +121,15 @@ export default function Loom() {
           <div key={state.id} className="px-8 pt-6">
             <div className="flex items-end justify-between gap-6">
               <h1 className="head text-[30px] !tracking-[-0.03em]">{state.label}</h1>
-              <p className="meta">{activated.length} strands in context, {woven.toLocaleString()} tokens</p>
+              <p className="meta">{activated.length} {activated.length === 1 ? "strand" : "strands"} in context, {woven.toLocaleString()} tokens</p>
             </div>
-            <div className="mt-4"><FocusCard project={state} /></div>
+            <div className="mt-4"><FocusCard project={state} action={action} /></div>
             <h2 className="head mt-8 mb-3 text-[15px]">What is coming together</h2>
             {braids.map((b) => <BraidRow key={b.id} braid={b} get={get} onOpen={() => { openBraid(b); nav("/weave"); }} onPick={(id) => nav(`/memory?strand=${id}`)} />)}
             {!braids.length ? (
               <div className="border-t border-hairline py-8 text-ink-2">
                 <p className="text-[16px] text-ink">{activated.length ? "Nothing is linked yet." : "Your memory has little on this so far."}</p>
-                <p className="mt-1">Capture a few things about “{state.goal}” and links will form here. <Link to="/capture" className="text-gold hover:underline">Capture something</Link></p>
+                <p className="mt-1">Capture a few things about “{state.goal || state.label}” and links will form here. <Link to="/capture" className="text-gold hover:underline">Capture something</Link></p>
               </div>
             ) : null}
           </div>

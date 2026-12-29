@@ -20,7 +20,7 @@ export function assemble(mode: OutputMode, project: Project, used: Strand[], edg
   }[mode].filter((s) => s.sentences.length);
   return {
     title: `${{ explain: "Explaining", connect: "Connections in", challenge: "Weak spots in", architecture: "A design for", plan: "A plan for" }[mode]} ${project.label}`,
-    thesis: project.problem || project.goal,
+    thesis: project.problem || project.goal || project.label,
     sections,
     steps: questions.slice(0, 2).map((q) => ({ text: `Answer: ${q.replace(/\s*\[S-\d+\]/, "")}`, size: "Next" })),
   };
@@ -35,7 +35,7 @@ const ASK: Record<OutputMode, string> = {
 };
 
 export function prompt(mode: OutputMode, project: Project, used: Strand[], question?: string) {
-  return `You write for a person working on: ${project.goal}
+  return `You write for a person working on: ${project.goal || project.label}
 Current problem: ${project.problem}
 Limits: ${project.constraints.join("; ") || "none"}
 

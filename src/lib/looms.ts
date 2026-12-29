@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import type { Modality } from "@/data/types";
 
 /** One loom as the backend lists it. Matches LoomOverview in the backend. */
@@ -12,50 +12,76 @@ export interface LoomOverview {
   threads: { strand_id: number; kind: Modality }[];
 }
 
+/** One loom in full. Matches LoomDetails in the backend. */
+export interface LoomDetails {
+  id: number;
+  name: string;
+  goal: string;
+  problem: string;
+  limits: string[];
+  archived_at: string | null;
+}
+export type LoomEdit = Partial<Pick<LoomDetails, "name" | "goal" | "problem" | "limits">>;
+
 /** What is stopping the looms from loading. */
 export type Problem = "backend" | "database" | "unknown";
+type Reply<T> = { ok: true; data: T } | { ok: false; problem: Problem };
+export type OneLoom = { status: "loading" } | { status: "failed"; problem: Problem } | { status: "ready"; loom: LoomDetails };
 export type Looms = { status: "loading" } | { status: "failed"; problem: Problem } | { status: "ready"; looms: LoomOverview[] };
 
 /** 502 comes from the web server when nothing answers behind it; 503 from the backend itself. */
 const problemIn = (reply: Response): Problem => (reply.status === 502 ? "backend" : reply.status === 503 ? "database" : "unknown");
 
-/** Saves a new loom. Answers with what went wrong, or null when it is saved. */
-export async function createLoom(name: string, goal: string): Promise<Problem | null> {
-  try {
-    const reply = await fetch("/api/looms", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name, goal }) });
-    return reply.ok ? null : problemIn(reply);
-  } catch {
-    return "backend";
-  }
-}
-
-async function fetchLooms(signal: AbortSignal): Promise<Looms> {
+/** Asks the backend for something, or says what went wrong. */
+async function call<T>(path: string, init?: RequestInit): Promise<Reply<T>> {
   let reply: Response;
   try {
-    reply = await fetch("/api/looms", { signal });
+    reply = await fetch(`/api/looms${path}`, init);
   } catch {
-    return { status: "failed", problem: "backend" };
+    return { ok: false, problem: "backend" };
   }
-  if (!reply.ok) return { status: "failed", problem: problemIn(reply) };
-  return { status: "ready", looms: (await reply.json()) as LoomOverview[] };
+  return reply.ok ? { ok: true, data: (await reply.json()) as T } : { ok: false, problem: problemIn(reply) };
 }
 
-/** Every loom, most recently active first. While retrying, the last result stays on screen. */
-export function useLooms() {
-  const [result, setResult] = useState<Looms>({ status: "loading" });
+const send = <T,>(method: "POST" | "PATCH", path: string, body: unknown) =>
+  call<T>(path, { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+
+export const createLoom = (name: string, goal: string) => send<LoomDetails>("POST", "", { name, goal });
+export const editLoom = (id: number, edit: LoomEdit) => send<LoomDetails>("PATCH", `/${id}`, edit);
+
+/** Loads one address and can load it again. While retrying, the last result stays on screen. */
+function useLoaded<T>(path: string | null) {
+  const [result, setResult] = useState<{ path: string; reply: Reply<T> } | null>(null);
   const [attempt, setAttempt] = useState(0);
   const [retrying, setRetrying] = useState(false);
   useEffect(() => {
+    if (path === null) return;
     const request = new AbortController();
-    void fetchLooms(request.signal).then((next) => {
+    void call<T>(path, { signal: request.signal }).then((reply) => {
       if (request.signal.aborted) return;
-      setResult(next);
+      setResult({ path, reply });
       setRetrying(false);
     });
     return () => request.abort();
-  }, [attempt]);
+  }, [path, attempt]);
   const retry = useCallback(() => { setRetrying(true); setAttempt((n) => n + 1); }, []);
+  const replace = useCallback((data: T) => { if (path !== null) setResult({ path, reply: { ok: true, data } }); }, [path]);
+  // An answer for another address is not an answer for this one.
+  return { reply: result?.path === path ? result.reply : null, retry, retrying, replace };
+}
+
+/** Every loom, most recently active first. */
+export function useLooms() {
+  const { reply, retry, retrying } = useLoaded<LoomOverview[]>("");
+  const result = useMemo<Looms>(() => (!reply ? { status: "loading" } : reply.ok ? { status: "ready", looms: reply.data } : { status: "failed", problem: reply.problem }), [reply]);
   return { result, retry, retrying };
+}
+
+/** One loom with everything that can be edited. `replace` puts a saved version on screen. */
+export function useLoomDetails(id: number | undefined) {
+  const { reply, retry, retrying, replace } = useLoaded<LoomDetails>(id === undefined ? null : `/${id}`);
+  const result = useMemo<OneLoom>(() => (!reply ? { status: "loading" } : reply.ok ? { status: "ready", loom: reply.data } : { status: "failed", problem: reply.problem }), [reply]);
+  return { result, retry, retrying, replace };
 }
 
 const relative = new Intl.RelativeTimeFormat("en", { numeric: "auto" });

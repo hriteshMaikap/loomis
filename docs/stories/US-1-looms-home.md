@@ -94,7 +94,7 @@ A general answer presented as if it came from my notes would be a failure.
 | Feature | Builds towards | Needs | Status | Tasks done |
 |---|---|---|---|---|
 | F1 See all my looms | Overview | none | done | 7 / 7 |
-| F2 Create and manage looms | Overview | F1 | in_progress | 2 / 4 |
+| F2 Create and manage looms | Overview | F1 | in_progress | 3 / 4 |
 | F3 Work inside a loom | Continuity | F1 | backlog | 0 / 5 |
 | F4 Loom direction | Direction | F1, F3 | backlog | 0 / 4 |
 | F5 Ask one loom | Insight | F3 | backlog | 0 / 5 |
@@ -194,7 +194,7 @@ A general answer presented as if it came from my notes would be a failure.
 
 **D14 · 2026-12-29 · How the home page and its cards work** (F1-T5)
 - *Why (Claude, accepted with F1-T5):* the home page is about every loom, so the top bar no longer shows one project there. Each card draws one thread per strand (up to 40), so a fuller loom looks fuller. Activity reads as "today" or "3 days ago", then as a date after a month.
-- *Until F3:* a loom's own page still shows the demo's browser data, matched by name. A loom with no demo version says its workspace isn't ready yet.
+- *Until F3:* a loom's own page still shows the demo's browser data. D19 says how the two are linked.
 
 **D15 · 2026-12-29 · Each failure says what stopped and how to fix it** (F1-T6)
 - *Why (Claude, accepted with F1-T6):* a stopped backend and a stopped database need different fixes, so they get different messages, each with "Try again". The backend answers 503 when PostgreSQL is down, and the web server answers 502 when the backend is down.
@@ -232,14 +232,14 @@ A general answer presented as if it came from my notes would be a failure.
 
 **Acceptance criteria**
 - [x] I can create a loom with only a name. A goal is optional.
-- [ ] I can edit a loom's name, goal, current problem and limits.
+- [x] I can edit a loom's name, goal, current problem and limits.
 - [ ] I can archive a loom and bring it back. Its strands are never deleted.
 
 | ID | Task | Done when | Size | Effort | Status | Blocker |
 |---|---|---|---|---|---|---|
 | F2-T1 | API to create, edit, archive and restore | Tested, including empty and duplicate names | S | | done | |
 | F2-T2 | "New loom" on the home page, including the empty state | The new card appears without a reload | S | | done | |
-| F2-T3 | Move editing into the loom; remove "New project" from the focus card | Create and edit no longer sit together | S | | backlog | |
+| F2-T3 | Move editing into the loom; remove "New project" from the focus card | Create and edit no longer sit together | S | | done | |
 | F2-T4 | Archive and restore | Archived looms leave the home page and can be found again | S | | backlog | |
 
 **D17 · 2026-12-29 · Two looms may share a name, with a gentle warning** (F2-T1, F2-T2)
@@ -253,9 +253,18 @@ A general answer presented as if it came from my notes would be a failure.
   - Archiving and restoring don't count as activity, so a restored loom returns to its old place.
   - Nothing in the API deletes a loom or its strands.
 
+**D19 · 2026-12-29 · A loom is edited inside the loom, and saved in PostgreSQL** (F2-T3)
+- *Why (Hritesh):* "New project" beside "Edit focus" was confusing. Creating belongs to the home page.
+- *How (Claude, accepted with F2-T3):*
+  - "Edit loom" on the loom's own page changes its name, goal, current problem and limits. Only what changed is sent, so saving without a change isn't activity.
+  - The Learning or Building choice is gone from the form, because Hritesh moved it to a later epic. A new loom's workspace uses "building" until then.
+  - Every loom now opens a workspace, because "New project" used to be the only way to get one.
+- *Until F3:* the rest of the workspace is still kept in the browser. `src/lib/workspace.ts` links it to its loom by ID, so renaming is safe, and F3 deletes that file. Clearing the browser's storage after renaming a sample loom loses its sample strands in the workspace.
+
 **Blockers:** none
 **Comments**
 - 2026-12-29 · F2-T1, F2-T2 · Hritesh · Confirmed.
+- 2026-12-29 · F2-T3 · Hritesh · Confirmed.
 
 ---
 

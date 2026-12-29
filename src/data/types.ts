@@ -61,6 +61,8 @@ export interface Projection {
 /** A main idea the user is pursuing, with what they need from it right now. */
 export interface Project {
   id: string;
+  /** The loom in the backend that this workspace belongs to, once it has been opened. */
+  loomId?: number;
   label: string;
   mode: ProjectMode;
   goal: string;
