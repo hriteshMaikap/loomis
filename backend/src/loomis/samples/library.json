@@ -1,0 +1,190 @@
+{
+  "looms": [
+    {
+      "name": "Context Engine V1",
+      "goal": "Ship state-aware retrieval prototype",
+      "problem": "Prove that a written-down goal selects better context than a search query does.",
+      "limits": [
+        "Under 1,500 tokens of evidence",
+        "Pruner under 100 ms",
+        "Runs on one laptop GPU"
+      ],
+      "strands": [
+        "S-05",
+        "S-03",
+        "S-06",
+        "S-04",
+        "S-12",
+        "S-02",
+        "S-09"
+      ]
+    },
+    {
+      "name": "Graph RAG & Memory",
+      "goal": "Understand graph retrieval and memory decay",
+      "problem": "Find out whether graph retrieval holds up on short, messy personal notes.",
+      "limits": [
+        "Personal notes, not Wikipedia",
+        "Two decay curves at most"
+      ],
+      "strands": [
+        "S-01",
+        "S-12",
+        "S-02",
+        "S-10",
+        "S-14",
+        "S-07"
+      ]
+    },
+    {
+      "name": "Side Project Spec",
+      "goal": "Translate saved research into product architecture",
+      "problem": "Decide what the first version of loomis does, and what it refuses to do.",
+      "limits": [
+        "One person, evenings only",
+        "Demo before backend",
+        "One screen people remember"
+      ],
+      "strands": [
+        "S-06",
+        "S-08",
+        "S-05",
+        "S-16",
+        "S-15",
+        "S-09",
+        "S-11",
+        "S-13"
+      ]
+    }
+  ],
+  "strands": [
+    {
+      "key": "S-01",
+      "kind": "paper",
+      "title": "HippoRAG: Neurobiologically Inspired Long-Term Memory for LLMs",
+      "content": "Builds a schemaless knowledge graph from passages, then runs Personalized PageRank from the query's entities. Multi-hop retrieval happens in one step instead of an iterative loop.",
+      "source_label": "arXiv 2405.14831",
+      "age_days": 9
+    },
+    {
+      "key": "S-02",
+      "kind": "paper",
+      "title": "From Local to Global: A Graph RAG Approach to Query-Focused Summarization",
+      "content": "Extracts an entity graph, partitions it into communities and pre-writes a summary for each. Global questions are answered from community summaries rather than raw chunks.",
+      "source_label": "arXiv 2404.16130",
+      "age_days": 12
+    },
+    {
+      "key": "S-03",
+      "kind": "paper",
+      "title": "Lost in the Middle: How Language Models Use Long Contexts",
+      "content": "Models use information best at the start or end of the context, and noticeably worse in the middle. More retrieved documents does not mean more used documents.",
+      "source_label": "arXiv 2307.03172",
+      "age_days": 25
+    },
+    {
+      "key": "S-04",
+      "kind": "paper",
+      "title": "LLMLingua: Compressing Prompts for Accelerated Inference",
+      "content": "A small language model scores token perplexity and drops what the large model can infer. A budget controller spends compression unevenly across the prompt.",
+      "source_label": "arXiv 2310.05736",
+      "age_days": 21
+    },
+    {
+      "key": "S-05",
+      "kind": "note",
+      "title": "SLM context pruning: what I actually need",
+      "content": "Prune whole claims, not tokens. The pruner only needs a keep or drop decision plus a reason, which a 1.5B model can give in under 100 ms.",
+      "source_label": "Notion",
+      "age_days": 4
+    },
+    {
+      "key": "S-06",
+      "kind": "note",
+      "title": "State is a query, not a filter",
+      "content": "If the goal, constraints and open questions are written down, they can seed retrieval directly. The user's typed prompt becomes a small correction on top.",
+      "source_label": "Obsidian",
+      "age_days": 3
+    },
+    {
+      "key": "S-07",
+      "kind": "note",
+      "title": "Edge types I keep reaching for",
+      "content": "Three edges cover nearly everything I write in margins: supports, contradicts, extends. 'Related to' is the edge I add when I have not thought about it.",
+      "source_label": "Obsidian",
+      "age_days": 15
+    },
+    {
+      "key": "S-08",
+      "kind": "note",
+      "title": "Why my bookmarks never become projects",
+      "content": "I went through 212 bookmarks. Eleven had been opened twice. The ones I used were all saved while a project was already running.",
+      "source_label": "Notion",
+      "age_days": 54
+    },
+    {
+      "key": "S-09",
+      "kind": "article",
+      "title": "Context engineering is budget engineering",
+      "content": "Treats the context window as a budget with line items: instructions, state, evidence, scratch space. Each line has an owner and a ceiling.",
+      "source_label": "Web clip",
+      "age_days": 7
+    },
+    {
+      "key": "S-10",
+      "kind": "article",
+      "title": "Entity resolution is the hard part of knowledge graphs",
+      "content": "Extraction demos look good because they run on one document. Across hundreds, 'RAG', 'retrieval augmentation' and 'retrieval' split into three nodes and every path breaks.",
+      "source_label": "Web clip",
+      "age_days": 34
+    },
+    {
+      "key": "S-11",
+      "kind": "article",
+      "title": "Designing calm interfaces for dense information",
+      "content": "Dense screens feel calm when only one thing is lit at a time. Dim what is out of scope instead of hiding it, so people keep their sense of place.",
+      "source_label": "Web clip",
+      "age_days": 62
+    },
+    {
+      "key": "S-12",
+      "kind": "social",
+      "title": "Agentic memory should forget on purpose",
+      "content": "Nine posts arguing that agents degrade because memory only grows. Proposes decay by default, with strength restored each time a memory is used.",
+      "source_label": "X thread",
+      "age_days": 6
+    },
+    {
+      "key": "S-13",
+      "kind": "social",
+      "title": "Token budgets are the new latency",
+      "content": "Every extra thousand tokens costs money and time to first token, and users feel both. Set a budget per request and hold it.",
+      "source_label": "X thread",
+      "age_days": 48
+    },
+    {
+      "key": "S-14",
+      "kind": "social",
+      "title": "Do graph indexes survive contact with messy notes?",
+      "content": "Sixty comments from people who tried graph indexes on personal notes. Common failure: short notes have no entities to link, so half the graph is orphans.",
+      "source_label": "Reddit thread",
+      "age_days": 18
+    },
+    {
+      "key": "S-15",
+      "kind": "media",
+      "title": "Whiteboard: three-tier memory",
+      "content": "Three boxes left to right: working state, episodic log, semantic graph. An arrow back from graph to state is labelled 'only when the goal changes'.",
+      "source_label": "Photo",
+      "age_days": 14
+    },
+    {
+      "key": "S-16",
+      "kind": "media",
+      "title": "Walk memo: the aperture idea",
+      "content": "\"What if it isn't search at all. You set what you're working on, and the thing narrows, like a camera. You'd see what it left out, and you could argue with it.\"",
+      "source_label": "Voice memo, 0:48",
+      "age_days": 66
+    }
+  ]
+}

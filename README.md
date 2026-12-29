@@ -6,6 +6,14 @@ Frontend-only prototype. It starts with sample data; what you add is saved in th
     npm run dev      # http://localhost:5173
     npm run build    # typecheck + production build
 
+The backend is in [backend/](backend/README.md). The app doesn't use it yet.
+
+To run both together, from PowerShell (Ctrl+C stops both):
+
+    & "C:\Program Files\Git\bin\bash.exe" run.sh
+
+In Git Bash, `./run.sh` is enough.
+
 ## Real models (optional)
 
 With [Ollama](https://ollama.com) running, loomis reads captures, compares meaning and writes drafts on your computer.
